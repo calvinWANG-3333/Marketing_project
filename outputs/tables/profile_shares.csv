@@ -1,0 +1,13 @@
+column,level,n,share
+gender,Female,12429,0.62145
+gender,Male,7571,0.37855
+customer_type,New,8433,0.42165
+customer_type,Returning,11567,0.57835
+breuninger_card,Yes,5146,0.2573
+breuninger_card,No,14854,0.7427
+newsletter,Yes,8190,0.4095
+newsletter,No,11810,0.5905
+app_user,Yes,5593,0.27965
+app_user,No,14407,0.72035
+near_store,Yes,5578,0.2789
+near_store,No,14422,0.7211

@@ -1,0 +1,6 @@
+feature_a,feature_b,r
+pages_viewed,time_on_site_min,0.9655970012320467
+return_rate,is_returning,0.857194750466454
+cart_items,cart_abandoned,0.7977553575254658
+past_orders_12m,is_returning,0.7663576505514632
+past_orders_12m,breuninger_card,0.7497218638114139

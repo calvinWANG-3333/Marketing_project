@@ -1,0 +1,23 @@
+column,level,n,share
+device,Mobile,13579,0.67895
+device,Desktop,5093,0.25465
+device,Tablet,1328,0.0664
+traffic_source,Direct,5752,0.2876
+traffic_source,Organic search,4088,0.2044
+traffic_source,Paid search,3034,0.1517
+traffic_source,Social,3612,0.1806
+traffic_source,Email,1237,0.06185
+traffic_source,Affiliate,2277,0.11385
+category,Womenswear,6010,0.3005
+category,Menswear,3598,0.1799
+category,Shoes,3350,0.1675
+category,Bags & Accessories,2823,0.14115
+category,Beauty,2540,0.127
+category,Home & Living,1679,0.08395
+brand_tier,Contemporary,8368,0.4184
+brand_tier,Premium,8081,0.40405
+brand_tier,Luxury,3551,0.17755
+sale_items_viewed,Yes,8124,0.4062
+sale_items_viewed,No,11876,0.5938
+cart_abandoned,Yes,11148,0.5574
+cart_abandoned,No,8852,0.4426

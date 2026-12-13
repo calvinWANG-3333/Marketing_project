@@ -1,0 +1,66 @@
+source,check,column,rule,n_bad_rows,status
+data dictionary,columns_match,all,exactly the 26 columns in the dictionary,0,PASS
+data dictionary,not_null,customer_id,no missing values,0,PASS
+data dictionary,unique,customer_id,no duplicates,0,PASS
+data dictionary,not_null,gender,no missing values,0,PASS
+data dictionary,accepted_values,gender,Female / Male,0,PASS
+data dictionary,not_null,age,no missing values,0,PASS
+data dictionary,range,age,>= 16,0,PASS
+data dictionary,range,age,<= 100,0,PASS
+data dictionary,not_null,customer_type,no missing values,0,PASS
+data dictionary,accepted_values,customer_type,New / Returning,0,PASS
+data dictionary,not_null,breuninger_card,no missing values,0,PASS
+data dictionary,accepted_values,breuninger_card,Yes / No,0,PASS
+data dictionary,not_null,past_orders_12m,no missing values,0,PASS
+data dictionary,range,past_orders_12m,>= 0,0,PASS
+data dictionary,not_null,return_rate,no missing values,0,PASS
+data dictionary,range,return_rate,>= 0,0,PASS
+data dictionary,range,return_rate,<= 1,0,PASS
+data dictionary,not_null,newsletter,no missing values,0,PASS
+data dictionary,accepted_values,newsletter,Yes / No,0,PASS
+data dictionary,not_null,app_user,no missing values,0,PASS
+data dictionary,accepted_values,app_user,Yes / No,0,PASS
+data dictionary,not_null,near_store,no missing values,0,PASS
+data dictionary,accepted_values,near_store,Yes / No,0,PASS
+data dictionary,not_null,device,no missing values,0,PASS
+data dictionary,accepted_values,device,Mobile / Desktop / Tablet,0,PASS
+data dictionary,not_null,traffic_source,no missing values,0,PASS
+data dictionary,accepted_values,traffic_source,Organic search / Paid search / Social / Email / Direct / Affiliate,0,PASS
+data dictionary,not_null,category,no missing values,0,PASS
+data dictionary,accepted_values,category,Womenswear / Menswear / Shoes / Bags & Accessories / Beauty / Home & Living,0,PASS
+data dictionary,not_null,brand_tier,no missing values,0,PASS
+data dictionary,accepted_values,brand_tier,Contemporary / Premium / Luxury,0,PASS
+data dictionary,not_null,sale_items_viewed,no missing values,0,PASS
+data dictionary,accepted_values,sale_items_viewed,Yes / No,0,PASS
+data dictionary,not_null,sessions_7d,no missing values,0,PASS
+data dictionary,range,sessions_7d,>= 1,0,PASS
+data dictionary,not_null,pages_viewed,no missing values,0,PASS
+data dictionary,range,pages_viewed,>= 1,0,PASS
+data dictionary,not_null,time_on_site_min,no missing values,0,PASS
+data dictionary,range,time_on_site_min,>= 0,0,PASS
+data dictionary,not_null,days_since_last_visit,no missing values,0,PASS
+data dictionary,range,days_since_last_visit,>= 0,0,PASS
+data dictionary,range,days_since_last_visit,<= 7,0,PASS
+data dictionary,not_null,cart_abandoned,no missing values,0,PASS
+data dictionary,accepted_values,cart_abandoned,Yes / No,0,PASS
+data dictionary,not_null,cart_items,no missing values,0,PASS
+data dictionary,range,cart_items,>= 0,0,PASS
+data dictionary,not_null,cart_value,no missing values,0,PASS
+data dictionary,range,cart_value,>= 0,0,PASS
+data dictionary,not_null,retargeted,no missing values,0,PASS
+data dictionary,accepted_values,retargeted,Yes / No,0,PASS
+data dictionary,not_null,clicked,no missing values,0,PASS
+data dictionary,accepted_values,clicked,Yes / No,0,PASS
+data dictionary,not_null,organic_revisit,no missing values,0,PASS
+data dictionary,accepted_values,organic_revisit,Yes / No,0,PASS
+data dictionary,not_null,converted,no missing values,0,PASS
+data dictionary,accepted_values,converted,Yes / No,0,PASS
+codebook,control_never_clicks,"retargeted, clicked",control shoppers never click an ad,0,PASS
+codebook,click_or_organic_not_both,"clicked, organic_revisit",a clicker can't also count as an organic revisit,0,PASS
+logic,no_order_without_return,"converted, clicked, organic_revisit","every buyer came back, by ad click or on their own",0,PASS
+codebook,new_have_no_orders,"customer_type, past_orders_12m",new shoppers have 0 orders in the last 12 months,0,PASS
+codebook,new_have_no_returns,"customer_type, return_rate",new shoppers have a return rate of 0,0,PASS
+found in data,returning_have_orders,"customer_type, past_orders_12m",returning shoppers have at least 1 order in the last 12 months,0,PASS
+found in data,card_only_returning,"customer_type, breuninger_card",only returning shoppers hold a Breuninger Card,0,PASS
+logic,no_cart_no_items,"cart_abandoned, cart_items, cart_value",no abandoned cart means 0 items and EUR 0,0,PASS
+logic,cart_has_items,"cart_abandoned, cart_items, cart_value",an abandoned cart has at least 1 item and a value above 0,0,PASS

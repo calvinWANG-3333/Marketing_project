@@ -1,0 +1,27 @@
+column,role,timing,type,unit,description,allowed_values,ml_use,notes
+customer_id,ID,Label,integer,-,Unique shopper identifier,unique,Drop: just a label,One row per shopper
+gender,Profile,Before the test,category,-,"Gender in the customer profile, or inferred from the shop section browsed",Female / Male,Candidate feature,
+age,Profile,Before the test,integer,years,Age of the shopper,16 to 100,Candidate feature,"Range check uses a plausible adult range, the codebook gives none"
+customer_type,Profile,Before the test,category,-,Has the shopper bought from Breuninger before,New / Returning,Candidate feature,"New = exactly 0 orders in past_orders_12m, so the two columns carry the same split"
+breuninger_card,Profile,Before the test,yes-no,-,Member of the Breuninger Card loyalty programme,Yes / No,Candidate feature,Only returning customers hold a card
+past_orders_12m,Profile,Before the test,integer,orders,Number of orders in the last 12 months,>= 0,Candidate feature,"0 for every new shopper, at least 1 for every returning one"
+return_rate,Profile,Before the test,decimal,share 0-1,Share of ordered items sent back in the last 12 months,0 to 1,Candidate feature,"0 for new shoppers by design: no orders, nothing to return. Not a real 0% habit"
+newsletter,Profile,Before the test,yes-no,-,Subscribed to the newsletter,Yes / No,Candidate feature,
+app_user,Profile,Before the test,yes-no,-,Has the Breuninger app installed and is logged in,Yes / No,Candidate feature,
+near_store,Profile,Before the test,yes-no,-,Lives within 50 km of a Breuninger department store,Yes / No,Candidate feature,
+device,Behaviour,Before the test,category,-,Device used in the last session,Mobile / Desktop / Tablet,Candidate feature,
+traffic_source,Behaviour,Before the test,category,-,Channel that brought the shopper to the last session,Organic search / Paid search / Social / Email / Direct / Affiliate,Candidate feature,
+category,Behaviour,Before the test,category,-,Main product category viewed,Womenswear / Menswear / Shoes / Bags & Accessories / Beauty / Home & Living,Candidate feature,
+brand_tier,Behaviour,Before the test,category,-,Price tier of the brands viewed,Contemporary / Premium / Luxury,Candidate feature,
+sale_items_viewed,Behaviour,Before the test,yes-no,-,Looked at reduced (sale) items,Yes / No,Candidate feature,
+sessions_7d,Behaviour,Before the test,integer,sessions,Number of sessions in the 7 days before entering the pool,>= 1,Candidate feature,At least 1: the visit that put them in the pool
+pages_viewed,Behaviour,Before the test,integer,pages,Pages viewed in the last session,>= 1,Candidate feature,Moves almost 1:1 with time_on_site_min
+time_on_site_min,Behaviour,Before the test,decimal,minutes,Time spent on site in the last session,>= 0,Candidate feature,"About 1.15 minutes per page viewed, so close to a copy of pages_viewed"
+days_since_last_visit,Behaviour,Before the test,integer,days,Days between the last session and the start of the test,0 to 7,Candidate feature,
+cart_abandoned,Behaviour,Before the test,yes-no,-,Left items in the shopping cart,Yes / No,Candidate feature,
+cart_items,Behaviour,Before the test,integer,items,Number of items left in the cart,>= 0,Candidate feature,0 whenever cart_abandoned = No
+cart_value,Behaviour,Before the test,decimal,EUR,Value of the abandoned cart,>= 0,Candidate feature,0 whenever cart_abandoned = No. Long right tail
+retargeted,Treatment,Random assignment,yes-no,-,Randomly assigned to receive retargeting ads (No = control group),Yes / No,"Split the data by it, never a feature",About 70% Yes / 30% No by design
+clicked,Outcome,14 days after,yes-no,-,Clicked a retargeting ad within 14 days,Yes / No,"Target of the click model, never a feature",Always No in the control group: they never saw an ad
+organic_revisit,Outcome,14 days after,yes-no,-,Came back to the website or app without clicking an ad within 14 days,Yes / No,Never a feature: it happens after the ad decision,"Always No for clickers, by definition"
+converted,Outcome,14 days after,yes-no,-,Placed an order within 14 days,Yes / No,Target of the conversion and uplift models,"Nobody bought without coming back, by ad click or on their own"

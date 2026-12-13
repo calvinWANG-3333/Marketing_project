@@ -1,0 +1,11 @@
+arm,path,n,share
+Retargeted,Bought after an ad click,922,0.0661358582598092
+Retargeted,"Clicked, no order",578,0.04146044042751596
+Retargeted,Bought after coming back on their own,1071,0.07682375726275016
+Retargeted,"Came back on their own, no order",2659,0.19073237213973174
+Retargeted,Did not come back,8711,0.6248475719101929
+Control,Bought after an ad click,0,0.0
+Control,"Clicked, no order",0,0.0
+Control,Bought after coming back on their own,636,0.10496781647136491
+Control,"Came back on their own, no order",1369,0.22594487539197888
+Control,Did not come back,4054,0.6690873081366562
