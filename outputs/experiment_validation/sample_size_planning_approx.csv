@@ -1,0 +1,4 @@
+"scenario","assumed_control_rate","assumed_treatment_rate","target_effect","n_total_approx","n_treatment_approx","n_control_approx"
+"Overall uplift over zero",0.104967816471365,0.142959615522559,0,2643,1843,800
+"Overall profitability above break-even",0.104967816471365,0.142959615522559,0.0333333333333333,138427,96491,41936
+"New shoppers profitability above break-even",0.0184169278996865,0.0904608059853766,0.0333333333333333,734,512,222

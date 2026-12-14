@@ -49,7 +49,7 @@ An ad pays for itself only if it lifts a shopper's chance of buying by at least 
 |---|---|---|---|
 | 1 | Repo, config, data dictionary, chart style, export center | src/ | done |
 | 2 | Health checks, EDA for the group, EDA for the models | notebooks/01_eda.ipynb | done |
-| 3 | Experiment validity and readout: overall effect, cannibalisation, first segments | notebooks/02_experiment_readout.ipynb | next |
+| 3 | Experiment checks, conversion lift, profitability and baseline policy comparison | [02 · Experiment readout](notebooks/02_experiment_readout.ipynb) | done |
 | 4 | Feature engineering, fixed train/test split | notebooks/03_features.ipynb | |
 | 5 | Click and conversion models | notebooks/04_models.ipynb | |
 | 6 | Uplift model | notebooks/05_uplift.ipynb | |
@@ -109,10 +109,12 @@ Open the notebooks in order and Run All. 01_eda.ipynb takes under a minute.
 
 No Python at hand? The default export is already committed in outputs/export/.
 
+For causal lift, policy economics and confidence intervals, use the separate [experiment and validation outputs](outputs/experiment_validation/). The [experiment handoff](docs/experiment_validation.md) explains the metrics, model scores and reproducible commands.
+
 ## WORKSTREAMS
 
 * Modelling and data pipeline · Calvin Wang
-* Experiment and validation
+* Experiment and validation · Shane Tao
 * Market and business analysis
 * Dashboard and visualisation
 * Storytelling and deliverables

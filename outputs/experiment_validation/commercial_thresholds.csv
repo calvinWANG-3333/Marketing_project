@@ -1,0 +1,6 @@
+"measure","value","unit"
+"Break-even uplift at supplied assumptions",0.0333333333333333,"uplift"
+"Max cost per shopper at point-estimate uplift",1.70963095730341,"EUR/shopper"
+"Max cost per shopper at 95% CI lower bound",1.27487026555696,"EUR/shopper"
+"Required margin at supplied cost and point-estimate uplift",39.4822050405939,"EUR/order"
+"Required margin at supplied cost and 95% CI lower bound",52.9465639160634,"EUR/order"

@@ -1,0 +1,18 @@
+"metric","value"
+"N",20000
+"Treatment share",0.69705
+"Treatment conversion",0.142959615522559
+"Control conversion",0.104967816471365
+"ITT uplift",0.0379917990511868
+"ITT 95% CI low",0.0283304503457101
+"ITT 95% CI high",0.0476531477566636
+"Break-even uplift",0.0333333333333333
+"One-sided p: uplift > 0",6.42009718995821e-15
+"One-sided p: uplift > break-even",0.17231310272913
+"Net contribution per targeted shopper",0.209630957303408
+"Net contribution 95% CI low",-0.225129734443045
+"Net contribution 95% CI high",0.64439164904986
+"Net ROI",0.139753971535605
+"Net ROI 95% CI low",-0.150086489628696
+"Net ROI 95% CI high",0.429594432699907
+"Estimated share of treated orders incremental",0.265751967171398
