@@ -1,0 +1,9 @@
+group,shoppers,retargeted,control,rate_with_ads,rate_without_ads,uplift,low,high,predicted,rule
+7,1013,738,275,0.17073,0.03636,0.13437,0.09935,0.16939,0.13017,return_rate <= 0.0 AND cart_value > 38.8 AND sale_items_viewed > 0.5
+6,1544,1062,482,0.10264,0.02282,0.07981,0.05721,0.10242,0.08068,return_rate <= 0.0 AND cart_value > 38.8 AND sale_items_viewed <= 0.5
+4,833,571,262,0.09457,0.01145,0.08312,0.05588,0.11036,0.07991,return_rate <= 0.0 AND cart_value <= 38.8 AND days_since_last_visit > 5.5
+3,2508,1739,769,0.05233,0.0078,0.04453,0.03235,0.0567,0.04764,return_rate <= 0.0 AND cart_value <= 38.8 AND days_since_last_visit <= 5.5
+13,4162,2901,1261,0.17649,0.13561,0.04088,0.01744,0.06433,0.04426,return_rate > 0.0 AND days_since_last_visit > 2.5 AND brand_tier_Luxury <= 0.5
+10,1716,1218,498,0.13957,0.11647,0.02311,-0.01114,0.05735,0.00228,return_rate > 0.0 AND days_since_last_visit <= 2.5 AND breuninger_card <= 0.5
+14,856,585,271,0.13162,0.1476,-0.01598,-0.06632,0.03436,-0.00301,return_rate > 0.0 AND days_since_last_visit > 2.5 AND brand_tier_Luxury > 0.5
+11,1369,945,424,0.26138,0.34906,-0.08768,-0.14101,-0.03436,-0.0733,return_rate > 0.0 AND days_since_last_visit <= 2.5 AND breuninger_card > 0.5

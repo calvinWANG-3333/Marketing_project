@@ -1,0 +1,4 @@
+group,shoppers,retargeted,control,rate_with_ads,rate_without_ads,uplift,low,high,share,predicted,confirmed_negative
+predicted negative,2968,2050,918,0.22829,0.2451,-0.01681,-0.05004,0.01643,0.21198,,False
+predicted positive,11033,7709,3324,0.11908,0.06679,0.05229,0.04115,0.06344,0.78802,,False
+bottom tenth,1400,969,431,0.2807,0.33643,-0.05573,-0.10855,-0.0029,0.1,-0.11553,True

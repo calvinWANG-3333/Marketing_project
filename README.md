@@ -52,7 +52,7 @@ An ad pays for itself only if it lifts a shopper's chance of buying by at least 
 | 3 | Experiment checks, conversion lift, profitability and baseline policy comparison | [02 · Experiment readout](notebooks/02_experiment_readout.ipynb) | done |
 | 4 | Feature engineering: frozen folds, one adoption rule, two feature sets | [03 · Features](notebooks/03_features.ipynb) | done |
 | 5 | Click and conversion models: 5 families x 3 tasks, tuned, scores for Shane | [04 · Models](notebooks/04_models.ipynb) | done |
-| 6 | Uplift model | notebooks/05_uplift.ipynb | |
+| 6 | Uplift: four learners compared, ranking checked against the arms, four shopper types | [05 · Uplift](notebooks/05_uplift.ipynb) | done |
 | 7 | Targeting rule, profit by strategy, hand-off | notebooks/06_targeting.ipynb | |
 
 ## WHAT THE EDA FOUND
@@ -85,6 +85,16 @@ An ad pays for itself only if it lifts a shopper's chance of buying by at least 
 
 ![Same people. Both sides.](outputs/figures/models_drivers.png)
 
+## WHO THE ADS ACTUALLY MOVE
+
+* The T-learner from step 5 beats three other uplift methods (S-learner, X-learner, transformed outcome) on the train split.
+* Its ranking holds against the arms: sorted into ten groups by predicted uplift, the observed uplift falls from +13.5 points (top tenth) to -5.6 (bottom tenth). Rank correlation 0.96.
+* 59% of shoppers are persuadables: +7.1 points, EUR 1.69 net per retargeted shopper. Mostly new customers with an open cart.
+* The bottom tenth buys less when retargeted (-5.6 points, 95% interval -10.9 to -0.3): sleeping dogs. Loyal card holders who visited in the last couple of days.
+* Pay for new customers with a cart. Stop paying for loyal card holders who visited this week.
+
+![Four kinds of shopper](outputs/figures/uplift_shopper_types.png)
+
 ## REPO MAP
 
 ```
@@ -100,11 +110,13 @@ src/
   features.py         feature groups, derived features, the two final feature sets
   evaluation.py       split, folds, out-of-fold A / B / C, AUUC gain, policy value
   models.py           the five model families, search spaces, tuning
+  uplift.py           S-learner, X-learner, transformed outcome, bootstrap, observed uplift with intervals
 notebooks/
   01_eda.ipynb        step 2
   02_experiment_readout.ipynb  step 3 (Shane)
   03_features.ipynb   step 4
   04_models.ipynb     step 5
+  05_uplift.ipynb     step 6
   export_center.ipynb tables and charts for the dashboard and the deck
 analysis/
   experiment_validation/  R scripts behind step 3 and the policy evaluator (Shane)
@@ -112,7 +124,7 @@ outputs/
   figures/            every chart, png
   tables/             every table, csv + one Excel file
   export/             whatever the export center last produced
-  models/             tuned settings, out-of-fold predictions, evaluation_scores.csv (for Shane)
+  models/             tuned settings, out-of-fold predictions and uplift, evaluation_scores.csv (for Shane)
 docs/
   data_dictionary.md
   modelling_journal.md  every modelling decision with its evidence
@@ -129,7 +141,7 @@ jupyter lab
 
 Open the notebooks in order and Run All. 01_eda.ipynb takes under a minute. 03_features.ipynb reads its saved results by default (under a minute); set RUN_EXPERIMENTS = True to re-run every fit (5 to 10 minutes).
 
-04_models.ipynb also reads its saved results by default (about a minute); RUN_EXPERIMENTS = True tunes and compares everything again (30 to 40 minutes).
+04_models.ipynb and 05_uplift.ipynb also read their saved results by default (about a minute each); RUN_EXPERIMENTS = True fits everything again (30 to 40 and 10 to 15 minutes).
 
 On a Mac, if `import xgboost` complains about libomp: `brew install libomp`.
 

@@ -1,0 +1,5 @@
+learner,fold_r2,fold_r3,mean,beats_T
+T-learner,13.97037,14.43595,14.20316,False
+S-learner,12.04731,12.77478,12.41104,False
+X-learner,11.31345,12.44673,11.88009,False
+Transformed outcome,9.80274,11.55702,10.67988,False

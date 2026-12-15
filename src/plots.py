@@ -1007,3 +1007,169 @@ def plot_pairs(pairs, noise, chosen):
     add_header(fig, "STEP 5 · T-LEARNER PREVIEW · UPLIFT = B − C · MEAN OF 2 SEEDS · EUR AT THE NO-CARD SPEND",
                "THE PAIR, NOT THE PARTS")
     return fig
+
+
+# 9. step 6 charts (uplift)
+
+LEARNER_STYLE = {
+    "T-learner": {"color": INK, "linestyle": "-", "linewidth": 2.2},
+    "S-learner": {"color": MUTED, "linestyle": "-", "linewidth": 1.3},
+    "X-learner": {"color": MUTED, "linestyle": (0, (5, 2)), "linewidth": 1.3},
+    "Transformed outcome": {"color": GREY, "linestyle": (0, (1, 1.6)), "linewidth": 1.5},
+}
+
+
+def plot_learner_comparison(curves, auuc):
+    """
+    Left: uplift curve of each learner (extra orders per 1,000 shoppers vs share targeted), random as a dashed line.
+    Right: AUUC gain of each learner with its 95% bootstrap interval.
+    curves: learner, share_targeted, model, random · auuc: learner, auuc_gain, low, high
+    """
+    fig = plt.figure(figsize=(13, 6.6))
+    width, height = fig.get_size_inches()
+    bottom = (FOOTER_IN + 0.3) / height
+    top = 1 - HEADER_IN / height - 0.35 / height
+    ax_curve = fig.add_axes([0.9 / width, bottom, 6.9 / width, top - bottom])
+    ax_ci = fig.add_axes([10.0 / width, bottom, 2.6 / width, top - bottom])
+
+    learners = list(dict.fromkeys(curves["learner"]))
+    for learner in learners:
+        part = curves[curves["learner"] == learner]
+        x = np.r_[0, part["share_targeted"]]
+        y = np.r_[0, part["model"]]
+        ax_curve.plot(x, y, label=learner.upper(), zorder=3, **LEARNER_STYLE[learner])
+    first = curves[curves["learner"] == learners[0]]
+    ax_curve.plot(np.r_[0, first["share_targeted"]], np.r_[0, first["random"]], color=HAIRLINE,
+                  linestyle=(0, (3, 2)), linewidth=1, label="RANDOM", zorder=2)
+    ax_curve.set_xlim(0, 1.02)
+    ax_curve.set_ylim(0, curves["model"].max() * 1.2)
+    ax_curve.set_xticks([0, 0.25, 0.5, 0.75, 1], labels=["0%", "25%", "50%", "75%", "100%"])
+    ax_curve.yaxis.set_major_locator(MaxNLocator(5))
+    ax_curve.tick_params(axis="y", length=3)
+    ax_curve.set_xlabel("SHARE OF SHOPPERS RETARGETED · BEST PREDICTED UPLIFT FIRST", fontproperties=mono(7.5), labelpad=8)
+    ax_curve.set_ylabel("EXTRA ORDERS PER 1,000 SHOPPERS", fontproperties=mono(7.5), labelpad=8)
+    ax_curve.legend(loc="upper left", prop=mono(7.5), handlelength=2.6)
+    panel_title(ax_curve, "UPLIFT CURVES · MEAN OF THE TWO COMPARISON SEEDS")
+
+    positions = np.arange(len(auuc))
+    for pos, row in zip(positions, auuc.itertuples()):
+        best = pos == 0
+        ax_ci.plot([row.low, row.high], [pos, pos], color=INK if best else GREY, linewidth=1.5)
+        ax_ci.plot(row.auuc_gain, pos, "o", color=INK if best else GREY, markersize=7)
+        ax_ci.text(row.auuc_gain, pos - 0.25, f"{row.auuc_gain:.1f}  [{row.low:.1f}, {row.high:.1f}]",
+                   ha="center", va="bottom", fontproperties=mono(6.8, bold=best))
+    ax_ci.set_yticks(positions, labels=[name.upper() for name in auuc["learner"]])
+    ax_ci.set_ylim(len(auuc) - 0.5, -0.9)
+    ax_ci.set_xlim(min(0, auuc["low"].min() - 1), auuc["high"].max() + 1.5)
+    ax_ci.xaxis.set_major_locator(MaxNLocator(4))
+    ax_ci.set_xlabel("AUUC GAIN · 95% BOOTSTRAP", fontproperties=mono(7.5), labelpad=8)
+    hide_spines(ax_ci, keep_bottom=True)
+    panel_title(ax_ci, "SCORE AND ITS SPREAD")
+
+    add_header(fig, "STEP 6 · FOUR WAYS TO ESTIMATE UPLIFT · OUT-OF-FOLD · TRAIN SPLIT", "ONE CROWN. WIDE ERROR BARS.")
+    return fig
+
+
+def plot_uplift_deciles(table, break_even):
+    """
+    Observed uplift (bar, 95% interval) and predicted uplift (dot) per tenth of shoppers, best predicted first.
+    A tenth whose whole interval sits below zero is the one alarm state: red, with a word.
+    table: group (1 = top tenth), predicted, uplift, low, high
+    """
+    fig, axes = new_figure(13, 6.4, left_in=1.0, right_in=0.5, bottom_extra_in=0.35)
+    ax = axes[0]
+    positions = np.arange(len(table))
+    for pos, row in zip(positions, table.itertuples()):
+        alarm = row.high < 0
+        ax.bar(pos, row.uplift * 100, width=0.62, color=ALARM if alarm else GREY, zorder=2)
+        ax.plot([pos, pos], [row.low * 100, row.high * 100], color=INK, linewidth=1, zorder=3)
+        ax.plot(pos, row.predicted * 100, "o", markersize=7, markerfacecolor=PAPER, markeredgecolor=INK,
+                markeredgewidth=1.5, zorder=4)
+        if alarm:
+            ax.text(pos, 0.5, "COSTS ORDERS", ha="center", va="bottom",
+                    fontproperties=mono(7, bold=True), color=ALARM)
+    ax.axhline(0, color=INK, linewidth=0.8, zorder=1)
+    ax.axhline(break_even * 100, color=MUTED, linestyle=(0, (3, 2)), linewidth=1, zorder=1)
+    ax.text(len(table) - 0.5, break_even * 100 + 0.3, f"BREAK-EVEN {break_even * 100:.2f} PTS", ha="right",
+            va="bottom", fontproperties=mono(7), color=MUTED)
+    ax.set_xticks(positions, labels=[f"{int(g)}" for g in table["group"]])
+    ax.set_xlim(-0.6, len(table) - 0.4)
+    low = min(table["low"].min(), table["predicted"].min(), 0) * 100 - 1.5
+    high = max(table["high"].max(), table["predicted"].max(), break_even) * 100 + 1.5
+    ax.set_ylim(low, high)
+    ax.yaxis.set_major_locator(MaxNLocator(6))
+    ax.tick_params(axis="y", length=3)
+    ax.set_xlabel("TENTH OF SHOPPERS BY PREDICTED UPLIFT · 1 = HIGHEST", fontproperties=mono(7.5), labelpad=8)
+    ax.set_ylabel("UPLIFT · PERCENTAGE POINTS", fontproperties=mono(7.5), labelpad=8)
+    handles = [
+        plt.Rectangle((0, 0), 1, 1, color=GREY),
+        plt.Line2D([], [], marker="o", linestyle="none", markerfacecolor=PAPER, markeredgecolor=INK, markersize=7),
+    ]
+    ax.legend(handles, ["OBSERVED · RETARGETED VS CONTROL · 95% INTERVAL", "PREDICTED · T-LEARNER"],
+              loc="upper right", prop=mono(7.5), handlelength=1.2)
+    add_header(fig, "STEP 6 · TRAIN SPLIT · OUT-OF-FOLD PREDICTIONS · OBSERVED = THE TWO ARMS INSIDE EACH TENTH",
+               "DOES THE RANKING HOLD?")
+    return fig
+
+
+def plot_shopper_types(types, margin, cost):
+    """
+    One row per shopper type: share of shoppers, observed uplift with 95% interval, net EUR per retargeted shopper.
+    types: group, share, uplift, low, high
+    """
+    fig, axes = new_figure(13, 5.4, 1, 3, left_in=2.0, right_in=0.5, wspace=0.18, bottom_extra_in=0.35)
+    labels = [g.upper() for g in types["group"]]
+    positions = np.arange(len(types))
+    net = margin * types["uplift"] - cost
+
+    ax = axes[0]
+    ax.barh(positions, types["share"] * 100, color=GREY, height=0.6)
+    for pos, value in zip(positions, types["share"]):
+        ax.text(value * 100 + 1, pos, pct(value, 0), va="center", fontproperties=mono(7.5))
+    ax.set_xlim(0, types["share"].max() * 100 * 1.35)
+    ax.set_xlabel("SHARE OF SHOPPERS · %", fontproperties=mono(7), labelpad=8)
+    panel_title(ax, "HOW MANY")
+
+    ax = axes[1]
+    for pos, row in zip(positions, types.itertuples()):
+        ax.plot([row.low * 100, row.high * 100], [pos, pos], color=INK, linewidth=1.5)
+        ax.plot(row.uplift * 100, pos, "o", color=INK, markersize=7)
+        ax.text(row.uplift * 100, pos - 0.28, f"{row.uplift * 100:+.1f} PTS", ha="center", va="bottom",
+                fontproperties=mono(7))
+    ax.axvline(0, color=INK, linewidth=0.8)
+    ax.axvline(cost / margin * 100, color=MUTED, linestyle=(0, (3, 2)), linewidth=1)
+    ax.text(cost / margin * 100, -0.62, " BREAK-EVEN", fontproperties=mono(6.8), color=MUTED, va="center")
+    ax.set_xlabel("OBSERVED UPLIFT · PTS · 95% INTERVAL", fontproperties=mono(7), labelpad=8)
+    panel_title(ax, "WHAT THE AD DOES")
+
+    ax = axes[2]
+    ax.barh(positions, net, color=[INK if v > 0 else GREY for v in net], height=0.6)
+    ax.axvline(0, color=INK, linewidth=0.8)
+    span = max(abs(net.min()), abs(net.max()))
+    for pos, value in zip(positions, net):
+        ax.text(value + (span * 0.04 if value >= 0 else -span * 0.04), pos, f"EUR {value:+.2f}", va="center",
+                ha="left" if value >= 0 else "right", fontproperties=mono(7.5))
+    ax.set_xlim(-span * 1.6, span * 1.6)
+    ax.set_xlabel(f"NET EUR PER RETARGETED SHOPPER · {margin:.0f} x UPLIFT - {cost:.2f}", fontproperties=mono(7), labelpad=8)
+    panel_title(ax, "WHAT IT EARNS")
+
+    for ax in axes:
+        ax.set_ylim(len(types) - 0.5, -0.8)
+        hide_spines(ax, keep_bottom=True)
+    axes[0].set_yticks(positions, labels=labels)
+    for ax in axes[1:]:
+        ax.set_yticks([])
+    add_header(fig, "STEP 6 · TYPES FROM THE T-LEARNER'S PREDICTIONS · OUTCOMES FROM THE TWO ARMS · TRAIN SPLIT",
+               "FOUR KINDS OF SHOPPER")
+    return fig
+
+
+def plot_type_profiles(profile):
+    """Share of each type with a given trait, as a greyscale table. profile: rows = types, columns = traits (0-1)."""
+    fig = plt.figure(figsize=(13, 4.5))
+    width, height = fig.get_size_inches()
+    ax = fig.add_axes([2.2 / width, FOOTER_IN / height, 1 - 2.6 / width, 1 - (HEADER_IN + FOOTER_IN + 0.45) / height])
+    heat_panel(ax, profile, "", vmax=1.0)
+    ax.set_yticklabels([str(label).upper() for label in profile.index], fontproperties=mono(8))
+    add_header(fig, "STEP 6 · SHARE OF EACH TYPE WITH THIS TRAIT · TRAIN SPLIT", "WHO THEY ARE")
+    return fig

@@ -159,6 +159,60 @@ Yes, clicks and purchases can be predicted. But 9 of the 10 strongest click driv
 * tuning, comparison and the score file are identical run to run, and identical with scikit-learn 1.5.2 / pandas 2.2 and 1.9.1 / pandas 3.0
 * optuna pinned to 5.1.0 (only needed with RUN_EXPERIMENTS = True)
 
-## STEP 6 · UPLIFT MODELS
+## STEP 6 · UPLIFT · 15 DEC 2026
 
-Next. Starts from best_params.json and oof_predictions.csv. The chosen T-learner pair is the baseline; S-learner and X-learner get the same folds and the same AUUC rule. Shane's file stays the T-learner. Also: the bottom of the ranking (negative predicted uplift) with proper uncertainty.
+Notebook: [05_uplift.ipynb](../notebooks/05_uplift.ipynb) · out-of-fold uplift of every learner: outputs/models/uplift_oof.csv · tables: outputs/tables/uplift_*.csv
+
+### Set-up, written down before the run
+
+| Piece | Setting |
+|---|---|
+| Learners | T-learner (step 5 pair: XGBoost B - logistic C, the model behind Shane's file) · S-learner (one XGBoost, arm as a column, tuned with Optuna on the seed 42 folds, 40 trials) · X-learner (step 5 B and C, nested cross-fitting so no imputed effect comes from a model that saw the shopper, second stage = cautious fixed XGBoost regression, blend weighted by the share retargeted) · transformed outcome (y x (t - e) / (e(1 - e)), same fixed regression) |
+| Comparison | AUUC gain on the seed 43 and 44 folds. A challenger beats the T-learner only if it is ahead by more than 0.29 on both seeds. Even then Shane's file stays the T-learner |
+| Uncertainty | 1,000 bootstrap resamples of the 14,001 train shoppers on seed-averaged out-of-fold predictions, paired across learners · observed uplift of any group with a 95% normal interval |
+| Sleeping dogs | a group is called sleeping dogs only if its whole 95% interval is below zero |
+| Shopper types | from the T-learner's predictions: persuadables (uplift >= 3.33 pts), sleeping dogs (< 0), in between split by predicted buy-without-ads rate vs the 10.5% average: sure things (above), lost causes (at or below) |
+
+### Which learner
+
+| Learner | AUUC seed 43 | AUUC seed 44 | Seed-averaged, 95% bootstrap | Behind the T-learner in |
+|---|---|---|---|---|
+| T-learner | 13.97 | 14.44 | 14.6 [10.5, 18.4] | |
+| S-learner | 12.05 | 12.77 | 12.7 [9.0, 16.1] | 91% of resamples |
+| X-learner | 11.31 | 12.45 | 12.0 [8.4, 15.8] | 98% (difference -2.5 [-4.7, -0.2]) |
+| Transformed outcome | 9.80 | 11.56 | 11.5 [7.5, 15.5] | 96% |
+
+No challenger beats the T-learner. The X-learner's edge (borrowing the big arm to fix a weak control-side model) doesn't apply: the control-side model is already the strong part (logistic C, AUC 0.84), and its imputed effects are noisy.
+
+### Does the ranking hold
+
+Ten tenths by predicted uplift, observed uplift from the two arms inside each tenth: rank correlation 0.96. Top tenth +13.5 pts observed (predicted +15.5), bottom tenth -5.6 (predicted -11.6). The order is right; the extremes are too big, as expected for any ranking model. The top 3 tenths are clearly above break-even, tenths 4 to 6 around it, 7 to 10 below.
+
+### Sleeping dogs
+
+* bottom tenth: 28.1% buy with ads vs 33.6% without, -5.6 pts [-10.9, -0.3]. Whole interval below zero: sleeping dogs by the rule. The edge is close to zero and this is one of three groups checked, so "likely", not "proven"
+* everyone with a negative prediction (21%): -1.7 pts [-5.0, +1.6], not confirmed as a group, but even the best case is under break-even
+* surrogate rule for the worst group: return_rate > 0, last visit within 2.5 days, card holder (1,369 shoppers): -8.8 pts [-14.1, -3.4]
+
+### Four kinds of shopper (train, out-of-fold)
+
+| Type | Share | Observed uplift, 95% | Net EUR per retargeted shopper | Who |
+|---|---|---|---|---|
+| Persuadables | 59% | +7.1 [+5.8, +8.4] | +1.69 | 62% new customers, 13% card holders, 56% open cart |
+| Sure things | 5% | -3.4 [-10.2, +3.4] | -3.04 | card holders, app users, 89% open cart |
+| Lost causes | 15% | +1.6 [-0.2, +3.5] | -0.77 | rarely a cart (19%), more luxury browsing (37%) |
+| Sleeping dogs | 21% | -1.7 [-5.0, +1.6] | -2.26 | 65% card holders, 0.4% new, 5.4 past orders, last visit 2 days ago |
+
+Business sentence: pay for new customers with a cart, stop paying for loyal card holders who visited this week.
+
+### Rules (surrogate tree, depth 3, 45% of the predicted uplift)
+
+Best group: return_rate = 0, cart over EUR 39, viewed sale items (1,013 shoppers): +13.4 pts observed [+9.9, +16.9]. Every group's observed uplift lands close to its prediction.
+
+### Reproducibility
+
+Seeded everywhere (Optuna TPE, XGBoost, bootstrap). Read back from the saved predictions, every table is identical with scikit-learn 1.5.2 / pandas 2.2 and 1.9.1 / pandas 3.0.
+
+## STEP 7 · TARGETING RULE
+
+Next. Rank by the T-learner, retarget down to where the observed uplift falls under break-even, price each cut-off in euros against retarget everyone, top clickers and the no-card rule. Shane's evaluation of the 5,999 unseen shoppers is the final check.

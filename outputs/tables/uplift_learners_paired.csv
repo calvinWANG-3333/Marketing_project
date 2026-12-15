@@ -1,0 +1,4 @@
+challenger,mean_diff,low,high,share_better_than_T
+S-learner,-1.95184,-4.52633,0.64736,0.086
+X-learner,-2.49583,-4.73688,-0.20048,0.018
+Transformed outcome,-3.04086,-6.03558,0.31235,0.038
