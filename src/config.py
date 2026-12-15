@@ -140,3 +140,16 @@ DEFAULT_SEGMENT_COLS = [
 
 # smallest group we still report a rate for (smaller groups are too noisy to read)
 MIN_GROUP_SIZE = 100
+
+
+# 7. modelling (step 4 onwards)
+# Shane's train / evaluation split, shared by the whole team.
+# Everything is fitted and tuned on train; the 5,999 evaluation shoppers are scored once, at the end.
+SPLIT_FILE = ROOT / "outputs" / "experiment_validation" / "policy_evaluation_split.csv"
+
+# 5-fold CV inside train, repeated with 3 different shuffles, frozen in a file
+# (sklearn versions can shuffle differently, the file never changes)
+FOLDS_FILE = ROOT / "data" / "processed" / "folds.csv"
+N_FOLDS = 5
+FOLD_SEEDS = [42, 43, 44]
+CONFIRM_SEEDS = [101, 102, 103]    # fresh folds, only to re-check a lead before we act on it

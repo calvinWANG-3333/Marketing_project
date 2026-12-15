@@ -636,3 +636,179 @@ def plot_segment_outcomes(segments, col):
     add_header(fig, f"EXPORT · SEGMENT · {col}", f"BY {col.replace('_', ' ')}",
                note="DESCRIPTIVE · THE GAP BETWEEN BARS IS AN ESTIMATE, NOT YET A VERDICT · " + SOURCE_NOTE)
     return fig
+
+
+# 7. step 4 charts (feature engineering)
+
+KIND_TITLES = {
+    "linear": "LOGISTIC REGRESSION · LINEAR SET",
+    "tree": "XGBOOST · TREE SET",
+}
+AUUC_LABEL = "AUUC GAIN · EXTRA ORDERS PER 1,000 SHOPPERS VS RANDOM"
+DELTA_LABEL = "CHANGE IN AUUC GAIN VS THE CURRENT SET"
+
+
+def plot_uplift_curves(curves, rule_points):
+    """
+    Uplift curve per model kind: extra orders per 1,000 shoppers if we retarget the top x% by predicted uplift.
+    curves: kind, label (raw_21 / final), share_targeted, model, random, auuc_gain
+    rule_points: kind -> (share targeted, extra orders per 1,000) for the no-card rule
+    The shaded area between the final curve and random targeting is the AUUC gain.
+    """
+    kinds = list(dict.fromkeys(curves["kind"]))
+    fig, axes = new_figure(13, 6.6, 1, len(kinds), left_in=0.9, right_in=0.4, wspace=0.15, bottom_extra_in=0.3)
+    top = curves[["model", "random"]].to_numpy().max() * 1.22
+
+    for ax, kind in zip(axes, kinds):
+        part = curves[curves["kind"] == kind]
+        final = part[part["label"] == "final"]
+        raw = part[part["label"] == "raw_21"]
+        # every curve starts at 0 targeted = 0 extra orders
+        x = np.r_[0, final["share_targeted"]]
+        y_final = np.r_[0, final["model"]]
+        y_raw = np.r_[0, raw["model"]]
+        y_random = np.r_[0, final["random"]]
+
+        ax.fill_between(x, y_random, y_final, color=CONCRETE, linewidth=0, zorder=1)
+        ax.plot(x, y_random, color=MUTED, linestyle=(0, (3, 2)), linewidth=1, zorder=2,
+                label="RANDOM TARGETING")
+        ax.plot(x, y_raw, color=GREY, linewidth=1.2, zorder=3,
+                label=f"RAW 21 · AUUC GAIN {raw['auuc_gain'].iloc[0]:.1f}")
+        ax.plot(x, y_final, color=INK, linewidth=2, marker="o", markersize=3, zorder=4,
+                label=f"FINAL SET · AUUC GAIN {final['auuc_gain'].iloc[0]:.1f}")
+
+        share, orders = rule_points[kind]
+        ax.plot([share], [orders], marker="s", markersize=7, markerfacecolor=PAPER, markeredgecolor=INK,
+                markeredgewidth=1.5, linestyle="none", zorder=5,
+                label=f"NO-CARD RULE · {share * 100:.0f}% TARGETED · {orders:.1f}")
+
+        ax.set_xlim(0, 1.02)
+        ax.set_ylim(0, top)
+        ax.set_xticks([0, 0.25, 0.5, 0.75, 1], labels=["0%", "25%", "50%", "75%", "100%"])
+        ax.set_xlabel("SHARE OF SHOPPERS RETARGETED · BEST PREDICTED UPLIFT FIRST", fontproperties=mono(7.5), labelpad=8)
+        ax.yaxis.set_major_locator(MaxNLocator(5))
+        ax.tick_params(axis="y", length=3)
+        ax.legend(loc="upper left", prop=mono(7.5), handlelength=2)
+        panel_title(ax, KIND_TITLES[kind])
+
+    axes[0].set_ylabel("EXTRA ORDERS PER 1,000 SHOPPERS", fontproperties=mono(7.5), labelpad=8)
+    add_header(fig, "STEP 4 · OUT-OF-FOLD · TRAIN SPLIT · FIRST SEED · SHADED = AUUC GAIN", "THE AREA IS THE SCORE")
+    return fig
+
+
+def plot_group_ablation(scores):
+    """
+    scores: kind, config, auuc_gain (mean over the 3 seeds) from the ablation stage.
+    Per group: the set without it (ink) and the group on its own (grey). Dashed line = all groups.
+    """
+    kinds = list(dict.fromkeys(scores["kind"]))
+    groups = [name.removeprefix("drop_") for name in dict.fromkeys(scores["config"]) if name.startswith("drop_")]
+    height = HEADER_IN + FOOTER_IN + 0.62 * len(groups) + 0.9
+    fig, axes = new_figure(13, height, 1, len(kinds), left_in=1.9, right_in=0.5, wspace=0.08, bottom_extra_in=0.3)
+    xmax = scores["auuc_gain"].max() * 1.32
+    xmin = min(0, scores["auuc_gain"].min() * 1.2)
+
+    for ax, kind in zip(axes, kinds):
+        part = scores[scores["kind"] == kind].set_index("config")["auuc_gain"]
+        full = part["hygiene"]
+        positions = np.arange(len(groups))
+        without = [part[f"drop_{g}"] for g in groups]
+        alone = [part[f"only_{g}"] for g in groups]
+        ax.barh(positions - 0.18, without, height=0.32, color=INK, label="WITHOUT THE GROUP")
+        ax.barh(positions + 0.18, alone, height=0.32, color=GREY, label="GROUP ALONE")
+        backing = dict(facecolor=PAPER, edgecolor="none", pad=0.4)
+        gap = (xmax - xmin) * 0.012    # small gap so the paper backing never nicks the bar
+        for pos, value in zip(positions - 0.18, without):
+            ax.text(max(value, 0) + gap, pos, f"{value:.1f}", va="center", fontproperties=mono(7), bbox=backing, zorder=3)
+        for pos, value in zip(positions + 0.18, alone):
+            ax.text(max(value, 0) + gap, pos, f"{value:.1f}", va="center", fontproperties=mono(7), color=MUTED,
+                    bbox=backing, zorder=3)
+        ax.axvline(full, color=INK, linestyle=(0, (3, 2)), linewidth=1, zorder=2)
+        ax.text(full, -0.75, f" ALL GROUPS {full:.1f}", fontproperties=mono(7), va="bottom")
+        ax.set_xlim(xmin, xmax)
+        ax.set_ylim(len(groups) - 0.45, -0.85)
+        ax.set_xlabel(AUUC_LABEL, fontproperties=mono(7), labelpad=8)
+        hide_spines(ax, keep_bottom=True)
+        panel_title(ax, KIND_TITLES[kind])
+
+    axes[0].set_yticks(range(len(groups)), labels=[g.replace("_", " ").upper() for g in groups])
+    for ax in axes[1:]:
+        ax.set_yticks([])
+    axes[-1].legend(loc="lower right", prop=mono(7.5), handlelength=1, handleheight=1)
+    add_header(fig, "STEP 4 · GROUP ABLATION · MEAN OF 3 SEEDS · OUT-OF-FOLD", "LIGHTS OFF. LIGHTS ON.")
+    return fig
+
+
+def delta_panel(ax, labels, values, noise, strong=(), notes=None, xlim=None):
+    """
+    Horizontal bars of a paired change in AUUC gain. Ink = passed the rule, grey = didn't.
+    Dashed line at +noise: the bar a change has to clear.
+    """
+    positions = np.arange(len(labels))
+    colors = [INK if label in strong else GREY for label in labels]
+    ax.barh(positions, values, color=colors, height=0.62)
+    ax.axvline(0, color=INK, linewidth=0.8)
+    ax.axvline(noise, color=MUTED, linestyle=(0, (3, 2)), linewidth=1, zorder=2)
+    ax.text(noise, -0.9, f" NOISE {noise:.2f}", fontproperties=mono(7), color=MUTED, va="bottom")
+    notes = notes or {}
+    span = (xlim[1] - xlim[0]) if xlim else (max(values) - min(min(values), 0))
+    gap = span * 0.012    # small gap so the paper backing never nicks the bar
+    for pos, label, value in zip(positions, labels, values):
+        text = f"{value:+.2f}"
+        if label in notes and value >= 0:
+            text += f"  {notes[label]}"
+        x = value + gap if value >= 0 else value - gap
+        ax.text(x, pos, text, va="center", ha="left" if value >= 0 else "right",
+                fontproperties=mono(7, bold=label in strong), zorder=3,
+                bbox=dict(facecolor=PAPER, edgecolor="none", pad=0.4))
+    ax.set_yticks(positions, labels=labels)
+    ax.set_ylim(len(labels) - 0.5, -1.2)
+    if xlim:
+        ax.set_xlim(*xlim)
+    ax.set_xlabel(DELTA_LABEL, fontproperties=mono(7), labelpad=8)
+    hide_spines(ax, keep_bottom=True)
+
+
+def plot_lofo(table, noise, notes):
+    """
+    Leave one feature out: change in AUUC gain when a column is removed, one panel per model kind.
+    Right of the dashed line in ink = a lead (passed the rule); notes says what the confirmation run found.
+    """
+    kinds = list(dict.fromkeys(table["kind"]))
+    n_rows = table.groupby("kind").size().max()
+    height = HEADER_IN + FOOTER_IN + 0.27 * n_rows + 1.1
+    fig, axes = new_figure(13, height, 1, len(kinds), left_in=2.0, right_in=0.5, wspace=0.5, bottom_extra_in=0.3)
+    low = table["d_auuc_gain"].min() * 1.35
+    high = max(table["d_auuc_gain"].max(), noise.max()) * 1.9
+
+    for ax, kind in zip(axes, kinds):
+        part = table[table["kind"] == kind].sort_values("d_auuc_gain", ascending=False)
+        labels = part["feature"].tolist()
+        strong = part.loc[part["passes"], "feature"].tolist()
+        delta_panel(ax, labels, part["d_auuc_gain"].to_numpy(), noise[kind], strong,
+                    notes=notes.get(kind, {}), xlim=(low, high))
+        panel_title(ax, KIND_TITLES[kind])
+
+    add_header(fig, "STEP 4 · LEAVE ONE FEATURE OUT · RIGHT = BETTER WITHOUT IT · LEFT = THE MODEL NEEDS IT",
+               "WHO EARNS THEIR SEAT")
+    return fig
+
+
+def plot_candidates(table, noise, headline):
+    """Change in AUUC gain when each new feature is added, one panel per model kind."""
+    kinds = list(dict.fromkeys(table["kind"]))
+    n_rows = table.groupby("kind").size().max()
+    height = HEADER_IN + FOOTER_IN + 0.34 * n_rows + 1.1
+    fig, axes = new_figure(13, height, 1, len(kinds), left_in=2.0, right_in=0.5, wspace=0.5, bottom_extra_in=0.3)
+    low = min(table["d_auuc_gain"].min() * 1.5, -0.3)
+    high = max(table["d_auuc_gain"].max(), noise.max()) * 1.6
+
+    for ax, kind in zip(axes, kinds):
+        part = table[table["kind"] == kind]
+        labels = part["feature"].tolist()
+        strong = part.loc[part["passes"], "feature"].tolist()
+        delta_panel(ax, labels, part["d_auuc_gain"].to_numpy(), noise[kind], strong, xlim=(low, high))
+        panel_title(ax, KIND_TITLES[kind])
+
+    add_header(fig, "STEP 4 · NEW FEATURES · ONE AT A TIME ON TOP OF THE CURRENT SET · MEAN OF 3 SEEDS", headline)
+    return fig

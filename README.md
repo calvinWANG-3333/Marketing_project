@@ -50,7 +50,7 @@ An ad pays for itself only if it lifts a shopper's chance of buying by at least 
 | 1 | Repo, config, data dictionary, chart style, export center | src/ | done |
 | 2 | Health checks, EDA for the group, EDA for the models | notebooks/01_eda.ipynb | done |
 | 3 | Experiment checks, conversion lift, profitability and baseline policy comparison | [02 · Experiment readout](notebooks/02_experiment_readout.ipynb) | done |
-| 4 | Feature engineering, fixed train/test split | notebooks/03_features.ipynb | |
+| 4 | Feature engineering: frozen folds, one adoption rule, two feature sets | [03 · Features](notebooks/03_features.ipynb) | done |
 | 5 | Click and conversion models | notebooks/04_models.ipynb | |
 | 6 | Uplift model | notebooks/05_uplift.ipynb | |
 | 7 | Targeting rule, profit by strategy, hand-off | notebooks/06_targeting.ipynb | |
@@ -65,27 +65,45 @@ An ad pays for itself only if it lifts a shopper's chance of buying by at least 
 
 ![Where everyone went](outputs/figures/eda_purchase_paths.png)
 
+## WHAT FEATURE ENGINEERING FOUND
+
+* Every feature set is judged on one thing: how well B - C ranks shoppers by uplift (AUUC gain, out-of-fold, train split only). Shane's 5,999 evaluation shoppers stay untouched.
+* Logistic regression: 10.99 -> 12.44 extra orders per 1,000 shoppers above random targeting. Two fixes did it: log of cart value and no near-copy of pages viewed (+0.45), then category out (+1.00, confirmed on fresh folds).
+* XGBoost: only the two exact copies go. Same score, simpler input. It still trails the logistic regression, and the gap sits in the control-arm model. That's step 5.
+* Six new features tested, none passed. Momentum helps predict clicks and hurts the uplift ranking: who clicks is not who the ad moves.
+* Every decision, with its numbers, in the [modelling journal](docs/modelling_journal.md).
+
+![The area is the score](outputs/figures/fe_uplift_curves.png)
+
 ## REPO MAP
 
 ```
 data/
   raw/                breuninger_retargeting.csv, codebook_breuninger.pdf
-  processed/          breuninger_clean.csv (written by 01_eda)
+  processed/          breuninger_clean.csv (written by 01_eda), folds.csv (frozen CV folds, written by 03_features)
 src/
   config.py           paths, economics, column roles, feature lists
   data_dictionary.py  every column: meaning, role, allowed values, ML use
   helpers.py          loading, health checks, rate tables, Excel writer
   plots.py            chart style and chart functions
   exports.py          everything the export center can produce
+  features.py         feature groups, derived features, the two final feature sets
+  evaluation.py       split, folds, out-of-fold A / B / C, AUUC gain, policy value
 notebooks/
   01_eda.ipynb        step 2
+  02_experiment_readout.ipynb  step 3 (Shane)
+  03_features.ipynb   step 4
   export_center.ipynb tables and charts for the dashboard and the deck
+analysis/
+  experiment_validation/  R scripts behind step 3 and the policy evaluator (Shane)
 outputs/
   figures/            every chart, png
   tables/             every table, csv + one Excel file
   export/             whatever the export center last produced
 docs/
   data_dictionary.md
+  modelling_journal.md  every modelling decision with its evidence
+  experiment_validation*.md  step 3 handoff, report and slide notes (Shane)
 assets/fonts/         Archivo and JetBrains Mono (SIL Open Font License)
 ```
 
@@ -96,7 +114,9 @@ pip install -r requirements.txt
 jupyter lab
 ```
 
-Open the notebooks in order and Run All. 01_eda.ipynb takes under a minute.
+Open the notebooks in order and Run All. 01_eda.ipynb takes under a minute. 03_features.ipynb reads its saved results by default (under a minute); set RUN_EXPERIMENTS = True to re-run every fit (5 to 10 minutes).
+
+On a Mac, if `import xgboost` complains about libomp: `brew install libomp`.
 
 ## FOR THE DASHBOARD
 
