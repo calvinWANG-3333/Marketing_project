@@ -9,7 +9,7 @@ Validation for steps 4 to 6.
 import numpy as np
 import pandas as pd
 from sklearn.linear_model import LogisticRegression
-from sklearn.metrics import log_loss, roc_auc_score
+from sklearn.metrics import average_precision_score, brier_score_loss, log_loss, roc_auc_score
 from sklearn.model_selection import StratifiedKFold
 from sklearn.pipeline import Pipeline
 from xgboost import XGBClassifier
@@ -97,6 +97,48 @@ def oof_predictions(train, fold, columns, kind, model_maker=fixed_model):
             model.fit(X[fit_rows], train.loc[fit_rows, spec["target"]])
             preds.loc[held_out, task] = model.predict_proba(X[held_out])[:, 1]
     return preds
+
+
+def oof_task(train, fold, task, columns, make_model):
+    """
+    Out-of-fold probability for ONE task (step 5 onwards: every task gets its own tuned model).
+    make_model() returns a fresh, unfitted pipeline. It learns from its own arm in the other folds
+    and scores every row of the held-out fold, both arms.
+    """
+    spec = TASKS[task]
+    X = features.build_features(train, columns)
+    in_arm = (train[config.TREATMENT_COL] == spec["arm"]).to_numpy()
+    pred = np.zeros(len(train))
+    for k in np.unique(fold):
+        held_out = fold == k
+        fit_rows = ~held_out & in_arm
+        model = make_model()
+        model.fit(X[fit_rows], train.loc[fit_rows, spec["target"]])
+        pred[held_out] = model.predict_proba(X[held_out])[:, 1]
+    return pred
+
+
+def task_rows(train, task):
+    """The rows a task is judged on: its own arm (clicks and buys with ads: retargeted; buys without: control)."""
+    return (train[config.TREATMENT_COL] == TASKS[task]["arm"]).to_numpy()
+
+
+def top_share_lift(y, p, share=0.10):
+    """How much richer in positives the top `share` by score is, vs everyone (1 = no better than random)."""
+    n_top = int(round(share * len(p)))
+    order = np.argsort(-p, kind="stable")[:n_top]
+    return y[order].mean() / y.mean()
+
+
+def classification_scores(y, p):
+    """The usual scores for one task, on its own rows."""
+    return {
+        "auc": roc_auc_score(y, p),
+        "pr_auc": average_precision_score(y, p),
+        "logloss": log_loss(y, p),
+        "brier": brier_score_loss(y, p),
+        "top10_lift": top_share_lift(y, p),
+    }
 
 
 # 5. uplift metrics

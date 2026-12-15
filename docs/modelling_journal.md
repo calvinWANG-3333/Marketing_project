@@ -98,6 +98,67 @@ Final lists live in src/features.py (FEATURES_LINEAR, FEATURES_TREE). The notebo
 * same folds file (md5 7ca2a2e1...) and the same uplift curves to the last decimal with scikit-learn 1.5.2 / pandas 2.2 and scikit-learn 1.9 / pandas 3
 * xgboost pinned to 3.4.1 in requirements.txt: XGBoost results can move between versions
 
-## STEP 5 · CLICK AND CONVERSION MODELS
+## STEP 5 · CLICK AND CONVERSION MODELS · 15 DEC 2026
 
-Next. Imports FEATURES_LINEAR / FEATURES_TREE and folds.csv. First job: close the XGBoost gap on model C (tuning for a small arm with a rare outcome).
+Notebook: [04_models.ipynb](../notebooks/04_models.ipynb) · tuned settings and the final choice: outputs/models/best_params.json · out-of-fold predictions: outputs/models/oof_predictions.csv · every score: outputs/models/model_scores.csv
+
+### Set-up, written down before the run
+
+| Piece | Setting |
+|---|---|
+| Families | logistic regression (L2), decision tree, L1 logistic on all squares and pairwise products of the encoded columns, random forest (300 trees), XGBoost. Linear families get FEATURES_LINEAR, tree families FEATURES_TREE |
+| Starting point | models.STARTING_PARAMS: a sensible first try per family |
+| Tuning | Optuna, TPE sampler (seed 42), median pruner, trial 0 = the starting point. Objective: out-of-fold log loss on the task's own arm, on the seed 42 folds only. Trials: logistic 30, tree 40, L1 + degree 2 20, forest 30, XGBoost 60 |
+| Comparison | out-of-fold on the seed 43 and 44 folds, which tuning never saw |
+| Version rule | tuned replaces starting only if log loss is lower on both comparison seeds; same for the sigmoid-calibrated version of the tree families |
+| p_click | lowest log loss on A; within 0.0005 the simpler family wins (logistic < tree < L1 + degree 2 < forest < XGBoost) |
+| p_convert_treated / p_convert_control | chosen as one pair on AUUC gain of B - C. Candidates: 5 same-family pairs + best B with best C. Within 0.29 (step 4 noise) of the best, the simpler pair wins |
+| No class weights, no resampling | they distort the probabilities, and uplift is a difference of probabilities |
+
+Why log loss for tuning and not AUUC: AUUC moved by 0.3 to 1.0 between seeds in step 4. Tuning on it would fit noise. If each probability is honest, their difference is honest.
+
+### Results (mean of the two comparison seeds)
+
+| Task | Best family | AUC | PR-AUC | Top-10% lift | Log loss | No skill |
+|---|---|---|---|---|---|---|
+| A · clicks (retargeted) | L1 logistic + degree 2 | 0.775 | 0.387 | 3.7 | 0.2839 | 0.3406 |
+| B · buys with ads (retargeted) | XGBoost | 0.720 | 0.314 | 2.7 | 0.3693 | 0.4086 |
+| C · buys without ads (control) | Logistic regression | 0.840 | 0.382 | 4.0 | 0.2595 | 0.3367 |
+
+* Every tuned version beat its starting point on both comparison seeds (15 of 15). Calibration won once (decision tree, B). Every chosen model is within 1 point of the diagonal on average (calibration gap A 0.9, B 0.8, C 0.7).
+* Biggest tuning gains: the decision tree (C: 0.395 -> 0.275, depth 5 -> 3; the untuned tree was worse than no skill on C) and XGBoost on C (0.2795 -> 0.2640 with depth 2, min_child_weight 8, subsample 0.54). The step 4 problem, XGBoost trusting small groups of control shoppers, is fixed by making it cautious.
+* No ties under the 0.0005 rule: XGBoost 0.0011 behind on A, L1 + degree 2 0.0011 behind on B, XGBoost 0.0031 behind on C.
+
+### Uplift pairs (T-learner preview)
+
+| Pair (B + C) | AUUC gain | EUR per 1,000 at the no-card spend |
+|---|---|---|
+| XGBoost + logistic · CHOSEN | 14.20 | 799 |
+| XGBoost + XGBoost | 13.26 | 723 |
+| logistic + logistic | 12.66 | 833 |
+| L1 + degree 2, both | 11.37 | 605 |
+| tree + tree | 10.28 | 595 |
+| forest + forest | 9.80 | 553 |
+
+Only the chosen pair is within the 0.29 noise of the best. The logistic pair makes more euros at the single no-card cut-off, a number that moved by EUR 60-130 between seeds in step 4; the decision metric written down beforehand is AUUC gain. The spend itself is chosen in step 7.
+
+### The CMO's question 1, in one line
+
+Yes, clicks and purchases can be predicted. But 9 of the 10 strongest click drivers (card, email traffic, past orders, open cart, sessions) also predict buying without any ad. The most predictable shoppers are the ones who need the ad least.
+
+### Delivered to Shane
+
+* outputs/models/evaluation_scores.csv: customer_id, p_click, p_convert_treated, p_convert_control for the 5,999 evaluation shoppers (both arms)
+* chosen models refitted on their full train arm; the evaluation table given to them had no outcome and no arm column
+* checks: 5,999 rows, one per evaluation shopper, nothing missing, all probabilities in [0, 1]. Average predicted uplift 3.90 points (step 3 measured 3.80); 58.9% above the 3.33-point break-even
+* the notebook writes the file once; later runs compare against it instead of overwriting
+
+### Reproducibility
+
+* the L1 logistic (liblinear) shuffles rows while solving: random_state is now fixed. Before the fix, p_click moved in the 4th decimal between runs; the whole step was re-run after the fix and every choice stayed the same
+* tuning, comparison and the score file are identical run to run, and identical with scikit-learn 1.5.2 / pandas 2.2 and 1.9.1 / pandas 3.0
+* optuna pinned to 5.1.0 (only needed with RUN_EXPERIMENTS = True)
+
+## STEP 6 · UPLIFT MODELS
+
+Next. Starts from best_params.json and oof_predictions.csv. The chosen T-learner pair is the baseline; S-learner and X-learner get the same folds and the same AUUC rule. Shane's file stays the T-learner. Also: the bottom of the ranking (negative predicted uplift) with proper uncertainty.

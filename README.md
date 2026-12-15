@@ -51,7 +51,7 @@ An ad pays for itself only if it lifts a shopper's chance of buying by at least 
 | 2 | Health checks, EDA for the group, EDA for the models | notebooks/01_eda.ipynb | done |
 | 3 | Experiment checks, conversion lift, profitability and baseline policy comparison | [02 · Experiment readout](notebooks/02_experiment_readout.ipynb) | done |
 | 4 | Feature engineering: frozen folds, one adoption rule, two feature sets | [03 · Features](notebooks/03_features.ipynb) | done |
-| 5 | Click and conversion models | notebooks/04_models.ipynb | |
+| 5 | Click and conversion models: 5 families x 3 tasks, tuned, scores for Shane | [04 · Models](notebooks/04_models.ipynb) | done |
 | 6 | Uplift model | notebooks/05_uplift.ipynb | |
 | 7 | Targeting rule, profit by strategy, hand-off | notebooks/06_targeting.ipynb | |
 
@@ -75,6 +75,16 @@ An ad pays for itself only if it lifts a shopper's chance of buying by at least 
 
 ![The area is the score](outputs/figures/fe_uplift_curves.png)
 
+## WHAT THE MODELS FOUND
+
+* Clicks are predictable: AUC 0.775. The top 10% of shoppers by predicted click hold 38% of all clickers.
+* Buying without any ad is the easiest thing to predict (AUC 0.840), buying with ads the hardest (0.720).
+* 9 of the 10 strongest click drivers push "buys without any ad" the same way: card holders, email traffic, frequent buyers, open carts. The model that finds clickers mostly finds people who'd buy anyway.
+* Each arm gets the model its data can carry: XGBoost for buys with ads (9,759 shoppers), a logistic regression for buys without (4,242). Together they rank uplift best: 14.2 extra orders per 1,000 above random targeting, out-of-fold on the train split.
+* Shane's score file for the 5,999 evaluation shoppers: [outputs/models/evaluation_scores.csv](outputs/models/evaluation_scores.csv). Scored once, no evaluation outcome looked at.
+
+![Same people. Both sides.](outputs/figures/models_drivers.png)
+
 ## REPO MAP
 
 ```
@@ -89,10 +99,12 @@ src/
   exports.py          everything the export center can produce
   features.py         feature groups, derived features, the two final feature sets
   evaluation.py       split, folds, out-of-fold A / B / C, AUUC gain, policy value
+  models.py           the five model families, search spaces, tuning
 notebooks/
   01_eda.ipynb        step 2
   02_experiment_readout.ipynb  step 3 (Shane)
   03_features.ipynb   step 4
+  04_models.ipynb     step 5
   export_center.ipynb tables and charts for the dashboard and the deck
 analysis/
   experiment_validation/  R scripts behind step 3 and the policy evaluator (Shane)
@@ -100,6 +112,7 @@ outputs/
   figures/            every chart, png
   tables/             every table, csv + one Excel file
   export/             whatever the export center last produced
+  models/             tuned settings, out-of-fold predictions, evaluation_scores.csv (for Shane)
 docs/
   data_dictionary.md
   modelling_journal.md  every modelling decision with its evidence
@@ -116,6 +129,8 @@ jupyter lab
 
 Open the notebooks in order and Run All. 01_eda.ipynb takes under a minute. 03_features.ipynb reads its saved results by default (under a minute); set RUN_EXPERIMENTS = True to re-run every fit (5 to 10 minutes).
 
+04_models.ipynb also reads its saved results by default (about a minute); RUN_EXPERIMENTS = True tunes and compares everything again (30 to 40 minutes).
+
 On a Mac, if `import xgboost` complains about libomp: `brew install libomp`.
 
 ## FOR THE DASHBOARD
@@ -128,6 +143,12 @@ On a Mac, if `import xgboost` complains about libomp: `brew install libomp`.
    * one png per chart
 
 No Python at hand? The default export is already committed in outputs/export/.
+
+The model scores for the policy evaluator are in outputs/models/evaluation_scores.csv:
+
+```
+Rscript analysis/experiment_validation/evaluate_policies.R data/processed/breuninger_clean.csv outputs/experiment_validation/with_model_scores outputs/models/evaluation_scores.csv outputs/experiment_validation/policy_evaluation_split.csv
+```
 
 For causal lift, policy economics and confidence intervals, use the separate [experiment and validation outputs](outputs/experiment_validation/). The [experiment handoff](docs/experiment_validation.md) explains the metrics, model scores and reproducible commands.
 

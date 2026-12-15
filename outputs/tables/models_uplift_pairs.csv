@@ -1,0 +1,7 @@
+pair,family_b,family_c,auuc_gain,value_eur_per_1000,complexity
+logistic + logistic,logistic,logistic,12.66314,832.85789,0
+tree + tree,tree,tree,10.27543,595.25984,1
+poly_l1 + poly_l1,poly_l1,poly_l1,11.36829,605.21801,2
+forest + forest,forest,forest,9.79755,552.78227,3
+xgboost + xgboost,xgboost,xgboost,13.25964,723.09215,4
+xgboost + logistic,xgboost,logistic,14.20316,798.77652,4

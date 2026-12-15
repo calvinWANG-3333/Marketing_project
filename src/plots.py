@@ -812,3 +812,198 @@ def plot_candidates(table, noise, headline):
 
     add_header(fig, "STEP 4 · NEW FEATURES · ONE AT A TIME ON TOP OF THE CURRENT SET · MEAN OF 3 SEEDS", headline)
     return fig
+
+
+# 8. step 5 charts (click and conversion models)
+
+TASK_TITLES = {
+    "A_click": "A · CLICKS · RETARGETED",
+    "B_buy_with_ads": "B · BUYS WITH ADS · RETARGETED",
+    "C_buy_without_ads": "C · BUYS WITHOUT ADS · CONTROL",
+}
+FAMILY_LABELS = {
+    "logistic": "LOGISTIC",
+    "tree": "DECISION TREE",
+    "poly_l1": "L1 + DEGREE 2",
+    "forest": "RANDOM FOREST",
+    "xgboost": "XGBOOST",
+}
+
+
+def plot_model_comparison(scores, no_skill, chosen):
+    """
+    Log loss per family and task (mean of the comparison seeds). Hollow = starting point, solid = final version.
+    Dashed line = no skill (everyone gets the average rate). The best model per task is labelled.
+    scores: task, family, starting, final, auc (final) · no_skill: task -> log loss · chosen: task -> family
+    """
+    tasks = list(dict.fromkeys(scores["task"]))
+    families = list(dict.fromkeys(scores["family"]))
+    height = HEADER_IN + FOOTER_IN + 0.5 * len(families) + 1.3
+    fig, axes = new_figure(13, height, 1, len(tasks), left_in=1.7, right_in=0.5, wspace=0.12, bottom_extra_in=0.3)
+
+    for ax, task in zip(axes, tasks):
+        part = scores[scores["task"] == task].set_index("family").reindex(families)
+        positions = np.arange(len(families))
+        for pos, (family, row) in zip(positions, part.iterrows()):
+            ax.plot([row["starting"], row["final"]], [pos, pos], color=HAIRLINE, linewidth=1.5, zorder=1)
+            ax.plot(row["starting"], pos, "o", markersize=7, markerfacecolor=PAPER, markeredgecolor=GREY,
+                    markeredgewidth=1.3, zorder=2)
+            best = chosen[task] == family
+            ax.plot(row["final"], pos, "o", markersize=8, color=INK if best else MUTED, zorder=3)
+            label = f"{row['final']:.4f} · AUC {row['auc']:.3f}" + ("  BEST" if best else "")
+            ax.text(row["final"], pos - 0.32, label, ha="center", va="bottom",
+                    fontproperties=mono(6.8, bold=best), color=INK if best else MUTED)
+        ax.axvline(no_skill[task], color=MUTED, linestyle=(0, (3, 2)), linewidth=1)
+        ax.text(no_skill[task], -1.0, f"NO SKILL {no_skill[task]:.3f} ", ha="right", va="center",
+                fontproperties=mono(6.8), color=MUTED)
+        values = part[["starting", "final"]].to_numpy()
+        low = min(values.min(), no_skill[task])
+        high = max(values.max(), no_skill[task])
+        pad = (high - low) * 0.12
+        ax.set_xlim(low - pad, high + pad)
+        ax.set_ylim(len(families) - 0.3, -1.25)
+        ax.xaxis.set_major_locator(MaxNLocator(4))
+        ax.set_xlabel("LOG LOSS · LOWER = BETTER", fontproperties=mono(7), labelpad=8)
+        hide_spines(ax, keep_bottom=True)
+        panel_title(ax, TASK_TITLES[task])
+
+    axes[0].set_yticks(range(len(families)), labels=[FAMILY_LABELS[f] for f in families])
+    for ax in axes[1:]:
+        ax.set_yticks([])
+    add_header(fig, "STEP 5 · OUT-OF-FOLD · MEAN OF 2 SEEDS NOT USED FOR TUNING · HOLLOW = STARTING POINT",
+               "TUNED. THEN COMPARED.")
+    return fig
+
+
+def plot_calibration(curves, gaps):
+    """
+    Predicted vs observed buy rate in 10 equal groups, one small panel per task and family.
+    curves: task, family, predicted, observed · gaps: (task, family) -> mean gap in points
+    """
+    tasks = list(dict.fromkeys(curves["task"]))
+    families = list(dict.fromkeys(curves["family"]))
+    fig, axes = new_figure(13, HEADER_IN + FOOTER_IN + 2.3 * len(tasks) + 0.9, len(tasks), len(families),
+                           left_in=0.9, right_in=0.4, hspace=0.55, wspace=0.12, bottom_extra_in=0.2)
+    top = min(curves[["predicted", "observed"]].to_numpy().max() * 1.08, 1)
+
+    for row, task in enumerate(tasks):
+        for col, family in enumerate(families):
+            ax = axes[row * len(families) + col]
+            part = curves[(curves["task"] == task) & (curves["family"] == family)]
+            ax.plot([0, top], [0, top], color=HAIRLINE, linewidth=1, zorder=1)
+            ax.plot(part["predicted"], part["observed"], "o-", color=INK, markersize=3.5, linewidth=1.2, zorder=2)
+            ax.text(0.04, 0.95, f"GAP {gaps[(task, family)] * 100:.1f} PTS", transform=ax.transAxes,
+                    va="top", fontproperties=mono(6.8))
+            ax.set_xlim(0, top)
+            ax.set_ylim(0, top)
+            half = round(top / 2, 1)
+            ax.set_xticks([0, half], labels=["0%", pct(half, 0)])
+            ax.set_yticks([0, half], labels=["0%", pct(half, 0)])
+            ax.tick_params(axis="y", length=3 if col == 0 else 0, labelleft=col == 0)
+            if row == 0:
+                panel_title(ax, FAMILY_LABELS[family])
+            if col == 0:
+                ax.set_ylabel(TASK_TITLES[task].split(" · ")[0] + " · OBSERVED", fontproperties=mono(7), labelpad=6)
+            if row == len(tasks) - 1:
+                ax.set_xlabel("PREDICTED", fontproperties=mono(7), labelpad=6)
+
+    add_header(fig, "STEP 5 · 10 EQUAL GROUPS BY PREDICTED PROBABILITY · ON THE DIAGONAL = HONEST PROBABILITIES",
+               "SAY 20%. MEAN 20%.")
+    return fig
+
+
+def plot_click_gain(gain, marks=(0.1, 0.3)):
+    """
+    Share of all clickers found if we target the top x% by predicted click probability.
+    gain: share_targeted, model, random
+    """
+    fig, axes = new_figure(10.5, 6.4, left_in=1.0, right_in=0.6, bottom_extra_in=0.3)
+    ax = axes[0]
+    x = np.r_[0, gain["share_targeted"]]
+    y_model = np.r_[0, gain["model"]]
+    ax.fill_between(x, x, y_model, color=CONCRETE, linewidth=0, zorder=1)
+    ax.plot(x, x, color=MUTED, linestyle=(0, (3, 2)), linewidth=1, label="RANDOM", zorder=2)
+    ax.plot(x, y_model, color=INK, linewidth=2, label="CLICK MODEL", zorder=3)
+    for share in marks:
+        found = np.interp(share, x, y_model)
+        ax.plot([share], [found], "o", color=INK, markersize=6, zorder=4)
+        ax.text(share + 0.015, found - 0.02, f"TOP {share * 100:.0f}% → {found * 100:.0f}% OF CLICKERS",
+                va="top", fontproperties=mono(7.5, bold=True),
+                bbox=dict(facecolor=PAPER, edgecolor="none", pad=0.6), zorder=5)
+    ax.set_xlim(0, 1)
+    ax.set_ylim(0, 1.02)
+    ticks = [0, 0.25, 0.5, 0.75, 1]
+    ax.set_xticks(ticks, labels=[pct(t, 0) for t in ticks])
+    ax.set_yticks(ticks, labels=[pct(t, 0) for t in ticks])
+    ax.tick_params(axis="y", length=3)
+    ax.set_xlabel("SHARE OF RETARGETED SHOPPERS, HIGHEST PREDICTED CLICK FIRST", fontproperties=mono(7.5), labelpad=8)
+    ax.set_ylabel("SHARE OF ALL CLICKERS FOUND", fontproperties=mono(7.5), labelpad=8)
+    ax.legend(loc="lower right", prop=mono(7.5), handlelength=2)
+    add_header(fig, "STEP 5 · MODEL A · OUT-OF-FOLD · RETARGETED SHOPPERS", "CLICKS ARE PREDICTABLE")
+    return fig
+
+
+def plot_drivers(coefs, top_n=14):
+    """
+    Logistic regression coefficients for clicking (A) and buying without ads (C), side by side.
+    coefs: feature, A_click, C_buy_without_ads. Ordered by the click model.
+    """
+    part = coefs.reindex(coefs["A_click"].abs().sort_values(ascending=False).index).head(top_n)
+    labels = part["feature"].tolist()
+    height = HEADER_IN + FOOTER_IN + 0.3 * len(labels) + 1.0
+    fig, axes = new_figure(13, height, 1, 2, left_in=2.4, right_in=0.5, wspace=0.08, bottom_extra_in=0.3)
+    limit = part[["A_click", "C_buy_without_ads"]].abs().to_numpy().max() * 1.35
+    panels = [
+        (axes[0], "A_click", "WHO CLICKS · MODEL A"),
+        (axes[1], "C_buy_without_ads", "WHO BUYS WITHOUT ANY AD · MODEL C"),
+    ]
+    positions = np.arange(len(labels))
+    for ax, column, title in panels:
+        values = part[column].to_numpy()
+        ax.barh(positions, values, color=[INK if v > 0 else GREY for v in values], height=0.62)
+        ax.axvline(0, color=INK, linewidth=0.8)
+        for pos, value in zip(positions, values):
+            ax.text(value + (limit * 0.015 if value >= 0 else -limit * 0.015), pos, f"{value:+.2f}",
+                    va="center", ha="left" if value >= 0 else "right", fontproperties=mono(7))
+        ax.set_xlim(-limit, limit)
+        ax.set_ylim(len(labels) - 0.5, -0.8)
+        ax.set_xlabel("LOG-ODDS · PER SD FOR NUMBERS · VS BASE LEVEL FOR CATEGORIES", fontproperties=mono(6.8), labelpad=8)
+        hide_spines(ax, keep_bottom=True)
+        panel_title(ax, title)
+    axes[0].set_yticks(positions, labels=labels)
+    axes[1].set_yticks([])
+    add_header(fig, "STEP 5 · LOGISTIC REGRESSION · FITTED ON THE TRAIN SPLIT · INK = MORE LIKELY",
+               "SAME PEOPLE. BOTH SIDES.")
+    return fig
+
+
+def plot_pairs(pairs, noise, chosen):
+    """
+    AUUC gain of each B + C pair (mean of the comparison seeds). Dashed line = best minus the noise:
+    every pair right of it counts as a tie, and the simplest of the ties is chosen.
+    pairs: pair, auuc_gain, value_eur_per_1000
+    """
+    labels = pairs["pair"].tolist()
+    values = pairs["auuc_gain"].to_numpy()
+    height = HEADER_IN + FOOTER_IN + 0.42 * len(labels) + 1.0
+    fig, axes = new_figure(12, height, left_in=3.2, right_in=0.6, bottom_extra_in=0.3)
+    ax = axes[0]
+    positions = np.arange(len(labels))
+    ax.barh(positions, values, color=[INK if label == chosen else GREY for label in labels], height=0.62)
+    best = values.max()
+    ax.axvline(best - noise, color=MUTED, linestyle=(0, (3, 2)), linewidth=1, zorder=2)
+    ax.text(best - noise, -0.85, f"BEST − NOISE ({noise:.2f})  ", ha="right", va="bottom",
+            fontproperties=mono(7), color=MUTED)
+    gap = best * 0.012
+    for pos, label, value, money in zip(positions, labels, values, pairs["value_eur_per_1000"]):
+        text = f"{value:.2f} · EUR {money:,.0f} PER 1,000" + ("  CHOSEN" if label == chosen else "")
+        ax.text(value + gap, pos, text, va="center", fontproperties=mono(7.2, bold=label == chosen),
+                bbox=dict(facecolor=PAPER, edgecolor="none", pad=0.4), zorder=3)
+    ax.set_yticks(positions, labels=labels)
+    ax.set_xlim(0, best * 1.55)
+    ax.set_ylim(len(labels) - 0.5, -1.1)
+    ax.set_xlabel(AUUC_LABEL, fontproperties=mono(7), labelpad=8)
+    hide_spines(ax, keep_bottom=True)
+    add_header(fig, "STEP 5 · T-LEARNER PREVIEW · UPLIFT = B − C · MEAN OF 2 SEEDS · EUR AT THE NO-CARD SPEND",
+               "THE PAIR, NOT THE PARTS")
+    return fig

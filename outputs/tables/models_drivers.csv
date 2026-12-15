@@ -1,0 +1,26 @@
+feature,A_click,B_buy_with_ads,C_buy_without_ads
+gender_Male,-0.00762,0.04329,-0.12687
+device_Mobile,0.29393,0.08902,0.02504
+device_Tablet,0.14497,0.0442,-0.26512
+traffic_source_Direct,0.11937,0.11612,0.40676
+traffic_source_Email,0.32158,0.10853,0.64115
+traffic_source_Organic search,-0.16795,-0.04754,0.34119
+traffic_source_Paid search,0.01988,-0.08232,0.19366
+traffic_source_Social,0.11355,0.01957,-0.34758
+brand_tier_Luxury,-0.28426,-0.35534,-0.15127
+brand_tier_Premium,0.00203,0.04507,0.04728
+age,-0.13959,-0.02917,0.0045
+is_returning,-0.41759,-0.04863,0.5025
+breuninger_card,0.3683,0.09123,0.30712
+past_orders_12m,0.33905,0.21394,0.23686
+return_rate,-0.17686,-0.10572,-0.06922
+newsletter,0.0448,0.0251,-0.00509
+app_user,0.1045,0.10831,0.06962
+near_store,0.00308,0.01526,0.08563
+sale_items_viewed,0.16943,0.08344,-0.03556
+sessions_7d,0.28516,0.19956,0.33404
+pages_viewed,0.07183,0.14819,0.09215
+days_since_last_visit,-0.05765,-0.0195,-0.38893
+cart_abandoned,0.32163,0.26873,0.23555
+cart_items,0.05676,0.09736,-0.10461
+log_cart_value,0.19809,0.14534,0.50582

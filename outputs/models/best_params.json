@@ -1,0 +1,140 @@
+{
+  "chosen": {
+    "p_click": {
+      "task": "A_click",
+      "family": "poly_l1",
+      "version": "tuned",
+      "params": {
+        "C": 0.043634968074672265
+      },
+      "calibrated": false
+    },
+    "p_convert_treated": {
+      "task": "B_buy_with_ads",
+      "family": "xgboost",
+      "version": "tuned",
+      "params": {
+        "n_estimators": 750,
+        "learning_rate": 0.010826152886480913,
+        "max_depth": 4,
+        "min_child_weight": 2.075275622555581,
+        "subsample": 0.7541081693543561,
+        "colsample_bytree": 0.9906629365346858,
+        "reg_lambda": 18.42236549380352
+      },
+      "calibrated": false
+    },
+    "p_convert_control": {
+      "task": "C_buy_without_ads",
+      "family": "logistic",
+      "version": "tuned",
+      "params": {
+        "C": 0.23034095845580285
+      },
+      "calibrated": false
+    }
+  },
+  "tuned": {
+    "A_click": {
+      "logistic": {
+        "C": 0.05387493924709068
+      },
+      "tree": {
+        "max_depth": 3,
+        "min_samples_leaf": 17
+      },
+      "poly_l1": {
+        "C": 0.043634968074672265
+      },
+      "forest": {
+        "max_depth": 10,
+        "min_samples_leaf": 5,
+        "max_features": 0.21473938109152693
+      },
+      "xgboost": {
+        "n_estimators": 650,
+        "learning_rate": 0.02959325204939977,
+        "max_depth": 3,
+        "min_child_weight": 1.766833755676024,
+        "subsample": 0.782991755114931,
+        "colsample_bytree": 0.4764362317354299,
+        "reg_lambda": 5.716868969382986
+      }
+    },
+    "B_buy_with_ads": {
+      "logistic": {
+        "C": 0.021021777841125123
+      },
+      "tree": {
+        "max_depth": 7,
+        "min_samples_leaf": 321
+      },
+      "poly_l1": {
+        "C": 0.030834348179355788
+      },
+      "forest": {
+        "max_depth": 11,
+        "min_samples_leaf": 18,
+        "max_features": 0.25050717276802675
+      },
+      "xgboost": {
+        "n_estimators": 750,
+        "learning_rate": 0.010826152886480913,
+        "max_depth": 4,
+        "min_child_weight": 2.075275622555581,
+        "subsample": 0.7541081693543561,
+        "colsample_bytree": 0.9906629365346858,
+        "reg_lambda": 18.42236549380352
+      }
+    },
+    "C_buy_without_ads": {
+      "logistic": {
+        "C": 0.23034095845580285
+      },
+      "tree": {
+        "max_depth": 3,
+        "min_samples_leaf": 10
+      },
+      "poly_l1": {
+        "C": 0.043634968074672265
+      },
+      "forest": {
+        "max_depth": 15,
+        "min_samples_leaf": 84,
+        "max_features": 0.39390259475159917
+      },
+      "xgboost": {
+        "n_estimators": 600,
+        "learning_rate": 0.0109933177558582,
+        "max_depth": 2,
+        "min_child_weight": 8.086246203614163,
+        "subsample": 0.5424139149034889,
+        "colsample_bytree": 0.4438224624110605,
+        "reg_lambda": 0.8501928908528954
+      }
+    }
+  },
+  "versions": {
+    "A_click": {
+      "logistic": "tuned",
+      "tree": "tuned",
+      "poly_l1": "tuned",
+      "forest": "tuned",
+      "xgboost": "tuned"
+    },
+    "B_buy_with_ads": {
+      "logistic": "tuned",
+      "tree": "tuned_calibrated",
+      "poly_l1": "tuned",
+      "forest": "tuned",
+      "xgboost": "tuned"
+    },
+    "C_buy_without_ads": {
+      "logistic": "tuned",
+      "tree": "tuned",
+      "poly_l1": "tuned",
+      "forest": "tuned",
+      "xgboost": "tuned"
+    }
+  }
+}

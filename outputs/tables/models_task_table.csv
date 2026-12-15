@@ -1,0 +1,4 @@
+task,learns_from,target,shoppers,positives,rate,no_skill_logloss
+A_click,retargeted,clicked,9759,1046,0.10718,0.34059
+B_buy_with_ads,retargeted,converted,9759,1386,0.14202,0.40862
+C_buy_without_ads,control,converted,4242,447,0.10537,0.33673

@@ -1,0 +1,4 @@
+task,best_family,version,base_rate,auc,pr_auc,top10_lift,logloss,no_skill_logloss,logloss_vs_no_skill
+A_click,L1 logistic + degree-2 terms,tuned,0.10718,0.77539,0.38683,3.73289,0.28387,0.34059,0.16652
+B_buy_with_ads,XGBoost,tuned,0.14202,0.71989,0.31446,2.71978,0.36934,0.40862,0.09614
+C_buy_without_ads,Logistic regression,tuned,0.10537,0.83984,0.38247,3.9616,0.25953,0.33673,0.22926
