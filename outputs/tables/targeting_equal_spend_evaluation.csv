@@ -1,0 +1,5 @@
+comparison,mean_difference,low,high,share_first_better
+"uplift ranking, no-card spend vs no-card rule (Shane)",238.4888,-218.60667,664.50536,0.858
+"uplift ranking, no-card spend vs top clickers, no-card spend",558.1282,-12.07901,1140.00372,0.97
+"uplift rule (ours) vs top clickers, same spend as ours",677.7284,170.00219,1212.44176,0.997
+"no-card rule (Shane) vs top clickers, no-card spend",319.63939,-309.45997,918.31015,0.851

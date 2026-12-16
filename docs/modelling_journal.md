@@ -213,6 +213,107 @@ Best group: return_rate = 0, cart over EUR 39, viewed sale items (1,013 shoppers
 
 Seeded everywhere (Optuna TPE, XGBoost, bootstrap). Read back from the saved predictions, every table is identical with scikit-learn 1.5.2 / pandas 2.2 and 1.9.1 / pandas 3.0.
 
-## STEP 7 · TARGETING RULE
+## STEP 7 · TARGETING RULE · 15 DEC 2026
 
-Next. Rank by the T-learner, retarget down to where the observed uplift falls under break-even, price each cut-off in euros against retarget everyone, top clickers and the no-card rule. Shane's evaluation of the 5,999 unseen shoppers is the final check.
+Notebook: [06_targeting.ipynb](../notebooks/06_targeting.ipynb) · the locked rule: outputs/models/targeting_rule.json · tables: outputs/tables/targeting_*.csv · live formulas for the dashboard: outputs/tables/targeting_sensitivity.xlsx · every headline number: [numbers_sheet.md](numbers_sheet.md)
+
+### Set-up, written down before the run
+
+| Piece | Setting |
+|---|---|
+| Scores | no new model. Uplift = the step 5 T-learner (seed-averaged out-of-fold on train, Shane's file on evaluation). Clicks = model A. The simple rule comes from the step 6 tree |
+| Money | Shane's formula: net EUR per 1,000 = 1,000 x coverage x (45 x uplift in target - 1.50), 95% interval from within-arm variance |
+| Where to stop | train profit curve at 5%, 10%, ..., 100%, 1,000 bootstrap resamples. One-standard-error rule: the smallest share whose net is within one bootstrap SD of the best |
+| From share to rule | the uplift score at that share, read on each seed's own scores and averaged |
+| Lock | the rule and the list of 8 strategies written to targeting_rule.json before any evaluation outcome is loaded |
+| Final check | 5,999 evaluation shoppers, Shane's formula. Paired bootstrap (1,000 resamples): how often A beats B, chance of net > 0, bad case = worst 5% |
+| Added questions | model quality vs the naive model (codebook) · cannibalisation · budget view (margin per euro, last euro) · decisions under uncertainty · cost and margin scenarios |
+
+### Model quality (the CMO's question 1)
+
+| Model | Train: naive vs at 0.5 | Unseen: naive vs at 0.5 | AUC train / unseen |
+|---|---|---|---|
+| A · clicks (retargeted) | 89.3% vs 89.9% | 89.1% vs 90.3% | 0.777 / 0.770 |
+| B · buys with ads (retargeted) | 85.8% vs 85.8% | 85.5% vs 85.4% | 0.721 / 0.723 |
+| C · buys without ads (control) | 89.5% vs 89.5% | 89.6% vs 89.9% | 0.840 / 0.837 |
+
+At 0.5 the models are barely more accurate than "nobody does it" (+1.2 points at most): the events are rare and the models seldom cross 0.5. They rank well, and the ranking holds on unseen shoppers. Lower cuts trade accuracy for coverage: at the base rate (0.107) the click model flags 28% of shoppers, catches 66% of the clickers, precision 25% (2.3 times random). Which cut is right is a euro question, answered below.
+
+### Cannibalisation
+
+* all 20,000 shoppers: 27% [20%, 33%] of the retargeted shoppers' orders were caused by the ads. Shane's file: 26.6%
+* the fifth most likely to click: +0.8 pts [-2.9, +4.5], 3% of their orders caused, 74% card holders. 65% revisit organically without ads vs 40% with: the click replaces a visit that was coming anyway
+* the other four fifths: 36% to 46% of orders caused
+* margin per EUR 1 spent: 4.29 counting every order of a retargeted shopper (view-through), 1.98 counting orders after a click, 1.14 [0.85, 1.43] counting the orders the ads caused
+
+### Choosing the rule on train
+
+| Candidate (train, out-of-fold) | Retargeted | Net EUR per 1,000, 95% | Margin per EUR |
+|---|---|---|---|
+| retarget everyone | 100% | 149 [-370, 669] | 1.10 |
+| no-card rule (Shane) | 74% | 814 [465, 1,164] | 1.73 |
+| simple rule | 72% | 905 [525, 1,285] | 1.84 |
+| uplift top 30% (the one-SE choice) | 30% | 934 [679, 1,190] | 3.08 |
+| break-even rule (predicted uplift >= 3.33 pts) | 59% | 993 [659, 1,327] | 2.13 |
+
+* the curve peaks at the top 55% (EUR 985), bootstrap SD EUR 168. Every share from 30% to 70% is within one SD, so the rule picks 30%
+* the lock: retarget if predicted uplift >= 6.93 pts (6.91 / 6.95 on the two seeds). 29.4% of the evaluation shoppers sit above it
+* the simple rule, as a sentence: retarget if the shopper never returned anything, or last visited 3+ days ago and isn't browsing luxury brands. One train shopper differs from the tree, whose first cut is a return rate of 3.5%, not 0
+* noted before the final check: the break-even rule was the best candidate on train. The one-SE rule gave up EUR 59 of it on paper for half the spend, as planned
+
+### The final check (5,999 unseen shoppers)
+
+| Strategy | Retargeted | Spend per 1,000 | Net EUR per 1,000, 95% | Margin per EUR | Bad case |
+|---|---|---|---|---|---|
+| uplift ranking, no-card spend | 74% | 1,112 | 1,068 [510, 1,627] | 1.96 | 627 |
+| break-even rule | 59% | 883 | 962 [452, 1,473] | 2.09 | 554 |
+| no-card rule (Shane) | 74% | 1,112 | 835 [310, 1,359] | 1.75 | 389 |
+| uplift rule (ours, locked) | 29% | 442 | 722 [334, 1,111] | 2.64 | 389 |
+| simple rule | 73% | 1,094 | 654 [71, 1,236] | 1.60 | 171 |
+| top clickers, no-card spend | 74% | 1,112 | 507 [-238, 1,251] | 1.46 | -130 |
+| retarget everyone | 100% | 1,500 | 351 [-443, 1,144] | 1.23 | -308 |
+| top clickers, same spend as ours | 29% | 442 | 24 [-565, 612] | 1.05 | -439 |
+
+Bad case = 5th percentile of 1,000 bootstrap resamples. Shane's evaluator gives the same values for the no-card rule and retarget everyone (her interval differs by EUR 0.10, a slightly different variance estimator).
+
+Paired comparisons, share of resamples where the first one earns more:
+
+| Comparison | Difference EUR per 1,000, 95% | First better in |
+|---|---|---|
+| uplift vs top clickers, our spend | +678 [170, 1,212] | 99.7% |
+| uplift vs top clickers, no-card spend | +558 [-12, 1,140] | 97.0% |
+| uplift ranking vs no-card rule, same spend | +238 [-219, 665] | 85.8% |
+| ours vs no-card rule | -121 [-580, 357] | 30.2% |
+| ours vs retarget everyone | +345 [-296, 1,089] | 83.5% |
+| break-even rule vs ours (post-hoc) | +244 [-80, 565] | 93.4% |
+| break-even rule vs retarget everyone (post-hoc) | +589 [-8, 1,204] | 97.4% |
+| break-even rule vs no-card rule (post-hoc) | +123 [-319, 571] | 71.1% |
+
+### What it means
+
+* the ranking holds: uplift beats clicks at every budget, and beats the card rule with the same budget in 86% of resamples
+* the locked cut was too cautious. Positive in 100% of resamples and the best return per euro, but behind the no-card rule. Train had promised EUR 934, the unseen shoppers gave EUR 722: the 30% point's lead on train was partly noise. On unseen shoppers the curve is flat from 50% to 75% (EUR 994 to 1,046)
+* recommendation: rank by uplift, retarget while the predicted uplift covers cost / margin (3.33 pts today, about 59% of shoppers). Chosen after the final check, so it is a lead for the pilot, not a confirmed result. It was also the best candidate on train
+* no scoring system yet: use the no-card rule. The simple rule didn't hold up (EUR 905 on train, 654 on unseen shoppers)
+
+### If the numbers change
+
+Break-even rule (retarget if predicted uplift >= cost / margin) on unseen shoppers, the one-SE cut in brackets:
+
+| Cost per shopper | Margin EUR 30 | Margin EUR 45 | Margin EUR 60 |
+|---|---|---|---|
+| EUR 1.00 | top 59% · 641 (513) | top 68% · 1,387 (921) | top 72% · 1,995 (1,511) |
+| EUR 1.50 | top 44% · 428 (245) | top 59% · 962 (770) | top 66% · 1,640 (1,177) |
+| EUR 2.00 | top 31% · 181 (147) | top 49% · 765 (620) | top 59% · 1,283 (1,027) |
+| EUR 3.00 | top 16% · 31 (130) | top 31% · 271 (221) | top 44% · 856 (489) |
+
+The break-even rule earns more in 11 of 12 cells and never loses money. The exception is the harshest cell, where only the top 16% qualify and the top of the ranking over-promises. Retarget everyone loses money in 6 of 12, as soon as the break-even passes the average effect on these shoppers (4.1 pts).
+
+### Lessons
+
+* pick the cut from euros, not from a statistical tie-break. The one-SE rule guards against overspending, but at 5% steps the train curve was too noisy to show where its flat top starts
+* lock the comparisons before looking. The lock file is what makes it possible to say which result is confirmed (the locked rule, the ranking vs clicks) and which is a lead (the break-even rule)
+
+### Reproducibility
+
+No model is fitted in this notebook, and the bootstrap is seeded. Every table is identical with scikit-learn 1.5.2 / pandas 2.2.3 and 1.9.1 / pandas 3.0.5.

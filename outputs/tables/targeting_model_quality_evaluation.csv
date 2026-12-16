@@ -1,0 +1,4 @@
+model,auc,naive_accuracy,accuracy_at_0.5,train_auc
+A · clicks (retargeted),0.7703,0.89144,0.90316,0.77685
+B · buys with ads (retargeted),0.72264,0.85485,0.85438,0.72122
+C · buys without ads (control),0.83716,0.89598,0.89928,0.84035

@@ -1,0 +1,8 @@
+ours_vs,mean_difference,low,high,share_ours_better
+retarget everyone,345.27137,-296.04119,1089.19118,0.835
+no-card rule (Shane),-120.86432,-579.98694,357.03471,0.302
+simple rule,49.52038,-434.76721,541.1375,0.558
+break-even rule,-243.88954,-565.35371,80.03863,0.066
+"top clickers, same spend as ours",677.7284,170.00219,1212.44176,0.997
+"uplift ranking, no-card spend",-359.35312,-755.76821,49.56263,0.037
+"top clickers, no-card spend",198.77507,-412.3543,858.23181,0.72

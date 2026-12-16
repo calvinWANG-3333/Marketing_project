@@ -1,0 +1,5 @@
+break_even_rule_vs,mean_difference,low,high,share_break_even_better
+no-card rule (Shane),123.02521,-319.0589,570.65507,0.711
+retarget everyone,589.16091,-7.84755,1204.095,0.974
+"top clickers, no-card spend",442.66461,-119.24685,1027.67581,0.934
+uplift rule (ours),243.88954,-80.03863,565.35371,0.934

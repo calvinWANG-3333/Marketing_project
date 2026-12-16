@@ -1173,3 +1173,220 @@ def plot_type_profiles(profile):
     ax.set_yticklabels([str(label).upper() for label in profile.index], fontproperties=mono(8))
     add_header(fig, "STEP 6 · SHARE OF EACH TYPE WITH THIS TRAIT · TRAIN SPLIT", "WHO THEY ARE")
     return fig
+
+
+# 10. step 7 charts (targeting)
+
+def plot_threshold_metrics(table, naive, marks):
+    """
+    Accuracy, precision and recall of the click model as the threshold moves. Dashed = the naive model's accuracy.
+    table: threshold, accuracy, precision, recall · marks: label -> threshold (vertical guides)
+    """
+    fig, axes = new_figure(12, 6.2, left_in=1.0, right_in=0.6, bottom_extra_in=0.3)
+    ax = axes[0]
+    ax.plot(table["threshold"], table["accuracy"], color=INK, linewidth=2.2, label="ACCURACY")
+    ax.plot(table["threshold"], table["precision"], color=MUTED, linewidth=1.4, label="PRECISION · SHARE OF FLAGGED WHO CLICK")
+    ax.plot(table["threshold"], table["recall"], color=GREY, linewidth=1.4, linestyle=(0, (5, 2)),
+            label="RECALL · SHARE OF CLICKERS FLAGGED")
+    ax.axhline(naive, color=INK, linestyle=(0, (1, 1.6)), linewidth=1.2)
+    ax.text(0.515, naive - 0.02, f"NAIVE 'NOBODY CLICKS' {naive * 100:.1f}%", ha="left",
+            va="top", fontproperties=mono(7.5))       # just right of the 0.5 line, where precision is still far below
+    for label, value in marks.items():
+        ax.axvline(value, color=HAIRLINE, linewidth=1, zorder=1)
+        ax.text(value, 1.03, label, ha="center", va="bottom", fontproperties=mono(7), color=MUTED)
+    ax.set_xlim(0, table["threshold"].max())
+    ax.set_ylim(0, 1.0)
+    ax.set_yticks([0, 0.25, 0.5, 0.75, 1], labels=["0%", "25%", "50%", "75%", "100%"])
+    ax.tick_params(axis="y", length=3)
+    ax.set_xlabel("THRESHOLD ON THE PREDICTED CLICK PROBABILITY", fontproperties=mono(7.5), labelpad=8)
+    ax.legend(loc="center right", prop=mono(7.5), handlelength=2.4)
+    add_header(fig, "STEP 7 · MODEL A · OUT-OF-FOLD · RETARGETED SHOPPERS · TRAIN SPLIT", "ACCURACY IS NOT THE METRIC")
+    return fig
+
+
+def plot_cannibalisation(groups):
+    """
+    Per fifth of predicted click probability: buy rate without vs with ads (left), organic revisit without vs with ads (right).
+    The number above each pair = share of the retargeted shoppers' orders the ads caused.
+    groups: group, rate_without_ads, rate_with_ads, share_caused, revisit_without, revisit_with
+    """
+    fig, axes = new_figure(13, 6.2, 1, 2, left_in=0.9, right_in=0.5, wspace=0.18, bottom_extra_in=0.35)
+    positions = np.arange(len(groups))
+    width = 0.36
+    panels = [
+        (axes[0], "rate_without_ads", "rate_with_ads", "BUYS WITHIN 14 DAYS", True),
+        (axes[1], "revisit_without", "revisit_with", "COMES BACK ON ITS OWN, NO AD CLICK", False),
+    ]
+    top = max(groups[["rate_with_ads", "rate_without_ads", "revisit_with", "revisit_without"]].to_numpy().max() * 1.22, 0.1)
+    for ax, without_col, with_col, title, show_share in panels:
+        ax.bar(positions - width / 2, groups[without_col], width, color=GREY, label="NO ADS · CONTROL")
+        ax.bar(positions + width / 2, groups[with_col], width, color=INK, label="RETARGETED")
+        for pos, low, high in zip(positions, groups[without_col], groups[with_col]):
+            ax.text(pos - width / 2, low + top * 0.01, pct(low, 0), ha="center", va="bottom", fontproperties=mono(6.8))
+            ax.text(pos + width / 2, high + top * 0.01, pct(high, 0), ha="center", va="bottom", fontproperties=mono(6.8))
+        if show_share:
+            for pos, share, high in zip(positions, groups["share_caused"], groups[[without_col, with_col]].max(axis=1)):
+                ax.text(pos, high + top * 0.07, f"{share * 100:.0f}% CAUSED", ha="center", va="bottom",
+                        fontproperties=mono(7, bold=True))
+        ax.set_xticks(positions, labels=[f"{int(g)}" for g in groups["group"]])
+        ax.set_ylim(0, top)
+        ax.yaxis.set_major_locator(MaxNLocator(5))
+        ax.yaxis.set_major_formatter(plt.FuncFormatter(lambda v, _: f"{v * 100:.0f}%"))
+        ax.tick_params(axis="y", length=3)
+        ax.set_xlabel("FIFTH OF SHOPPERS BY PREDICTED CLICK · 1 = MOST LIKELY TO CLICK", fontproperties=mono(7), labelpad=8)
+        panel_title(ax, title)
+    axes[1].legend(loc="upper right", prop=mono(7.5), handlelength=1.2)
+    add_header(fig, "STEP 7 · TRAIN SPLIT · CLICK SCORES OUT-OF-FOLD · BOTH ARMS SCORED", "THE CLICKERS WERE COMING ANYWAY")
+    return fig
+
+
+def plot_reported_vs_real(table, headline):
+    """Margin per EUR 1 of retargeting spend, three ways of counting orders. Line at 1 = the ads pay for themselves."""
+    fig, axes = new_figure(12, 4.8, left_in=3.4, right_in=0.6, bottom_extra_in=0.3)
+    ax = axes[0]
+    positions = np.arange(len(table))
+    truth = len(table) - 1
+    colors = [GREY] * (len(table) - 1) + [INK]
+    ax.barh(positions, table["margin_per_euro"], color=colors, height=0.58)
+    row = table.iloc[truth]
+    ax.plot([row["low"], min(row["high"], row["margin_per_euro"])], [truth, truth], color=PAPER, linewidth=1.6, zorder=3)
+    if row["high"] > row["margin_per_euro"]:
+        ax.plot([row["margin_per_euro"], row["high"]], [truth, truth], color=INK, linewidth=1.6, zorder=3)
+    for pos, value in zip(positions, table["margin_per_euro"]):
+        x = max(value, row["high"]) if pos == truth else value
+        ax.text(x + 0.06, pos, f"EUR {value:.2f}", va="center", fontproperties=mono(8, bold=pos == truth))
+    ax.text(row["high"] + 0.06, truth + 0.36, f"95% INTERVAL {row['low']:.2f} TO {row['high']:.2f}", va="center",
+            fontproperties=mono(6.8), color=MUTED)
+    ax.axvline(1, color=MUTED, linestyle=(0, (3, 2)), linewidth=1)
+    ax.text(1, -0.75, " BREAK-EVEN · EUR 1 BACK PER EUR 1", va="center", fontproperties=mono(6.8), color=MUTED)
+    ax.set_yticks(positions, labels=[label.upper() for label in table["counting"]])
+    ax.set_ylim(len(table) - 0.5, -1.05)
+    ax.set_xlim(0, table["margin_per_euro"].max() * 1.25)
+    ax.set_xlabel("CONTRIBUTION MARGIN PER EUR 1 OF RETARGETING SPEND", fontproperties=mono(7.5), labelpad=8)
+    hide_spines(ax, keep_bottom=True)
+    add_header(fig, "STEP 7 · ALL 20,000 SHOPPERS · NO MODEL INVOLVED · RETARGETED ARM VS CONTROL", headline)
+    return fig
+
+
+def plot_profit_curve(curve, low, high, choice, markers, check=None):
+    """
+    Left: net EUR per 1,000 shoppers vs share retargeted (ranked by predicted uplift), 95% band, the chosen stop.
+    Right: what each extra 5% of shoppers brings back per euro spent. Line at 1 = break-even.
+    markers: label -> (share, net) for reference rules · check: optional curve on unseen shoppers (share_targeted, net_per_1000)
+    """
+    fig = plt.figure(figsize=(13, 6.6))
+    width, height = fig.get_size_inches()
+    bottom = (FOOTER_IN + 0.3) / height
+    top = 1 - HEADER_IN / height - 0.35 / height
+    ax = fig.add_axes([1.0 / width, bottom, 7.0 / width, top - bottom])
+    ax_step = fig.add_axes([9.4 / width, bottom, 3.2 / width, top - bottom])
+
+    x = np.r_[0, curve["share_targeted"]]
+    ax.fill_between(x, np.r_[0, low], np.r_[0, high], color=CONCRETE, linewidth=0, zorder=1)
+    ax.plot(x, np.r_[0, curve["net_per_1000"]], color=INK, linewidth=2.2, zorder=3, label="TRAIN · OUT-OF-FOLD · 95% BAND")
+    if check is not None:
+        ax.plot(np.r_[0, check["share_targeted"]], np.r_[0, check["net_per_1000"]], color=MUTED, linewidth=1.3,
+                linestyle=(0, (5, 2)), zorder=3, label="UNSEEN SHOPPERS · EVALUATION SPLIT")
+    ax.axhline(0, color=INK, linewidth=0.8, zorder=2)
+    ax.plot(choice["chosen_share"], choice["chosen_net"], "o", markersize=9, color=INK, zorder=5)
+    ax.annotate(f"STOP HERE · TOP {choice['chosen_share'] * 100:.0f}%\nEUR {choice['chosen_net']:,.0f} PER 1,000",
+                (choice["chosen_share"], choice["chosen_net"]), xytext=(-12, 26), textcoords="offset points",
+                ha="right", fontproperties=mono(7.5, bold=True))
+    ax.plot(choice["best_share"], choice["best_net"], "o", markersize=6, markerfacecolor=PAPER, markeredgecolor=INK, zorder=5)
+    ax.annotate(f"HIGHEST · TOP {choice['best_share'] * 100:.0f}%", (choice["best_share"], choice["best_net"]),
+                xytext=(8, 10), textcoords="offset points", fontproperties=mono(7))
+    for (label, (share, net)), shape in zip(markers.items(), ["s", "D", "^", "v"]):
+        ax.plot(share, net, shape, markersize=6.5, markerfacecolor=PAPER, markeredgecolor=INK, markeredgewidth=1.2,
+                linestyle="none", zorder=4, label=f"{label} · TRAIN")
+    ax.set_xlim(0, 1.02)
+    ax.set_xticks([0, 0.25, 0.5, 0.75, 1], labels=["0%", "25%", "50%", "75%", "100%"])
+    ax.yaxis.set_major_locator(MaxNLocator(6))
+    ax.yaxis.set_major_formatter(plt.FuncFormatter(lambda v, _: f"{v:,.0f}"))
+    ax.tick_params(axis="y", length=3)
+    ax.set_xlabel("SHARE OF SHOPPERS RETARGETED · BEST PREDICTED UPLIFT FIRST", fontproperties=mono(7.5), labelpad=8)
+    ax.set_ylabel("NET EUR PER 1,000 SHOPPERS", fontproperties=mono(7.5), labelpad=8)
+    ax.legend(loc="lower left", bbox_to_anchor=(0.01, 0.0), ncol=2, columnspacing=2.4, prop=mono(7.5), handlelength=2.4)
+    panel_title(ax, "PROFIT CURVE")
+
+    steps = curve["step_margin_per_euro"].to_numpy()
+    positions = np.arange(len(steps))
+    ax_step.barh(positions, steps, color=[INK if v >= 1 else GREY for v in steps], height=0.7)
+    ax_step.axvline(1, color=MUTED, linestyle=(0, (3, 2)), linewidth=1)
+    ax_step.axvline(0, color=INK, linewidth=0.8)
+    ax_step.set_yticks(positions[::2], labels=[f"{s * 100:.0f}%" for s in curve["share_targeted"].to_numpy()[::2]])
+    ax_step.set_ylim(len(steps) - 0.5, -0.8)
+    ax_step.set_xlabel("EUR BACK PER EUR · EACH EXTRA 5%", fontproperties=mono(7), labelpad=8)
+    ax_step.text(1, -0.7, " EUR 1", fontproperties=mono(6.8), color=MUTED, va="center")
+    hide_spines(ax_step, keep_bottom=True)
+    panel_title(ax_step, "THE LAST EURO")
+    add_header(fig, "STEP 7 · RANKED BY THE T-LEARNER · SHANE'S FORMULA · STOP CHOSEN WITH THE ONE-STANDARD-ERROR RULE",
+               "WHERE TO STOP")
+    return fig
+
+
+def plot_strategies(table, chosen, headline):
+    """
+    Net EUR per 1,000 shoppers of every strategy on the evaluation split, with its 95% interval.
+    table: strategy, net_per_1000, net_low, net_high, coverage, spend_per_1000 (best first) · chosen: names drawn in ink
+    """
+    chosen = [chosen] if isinstance(chosen, str) else list(chosen)
+    height = HEADER_IN + FOOTER_IN + 0.5 * len(table) + 1.0
+    fig, axes = new_figure(13, height, left_in=3.6, right_in=0.6, bottom_extra_in=0.3)
+    ax = axes[0]
+    positions = np.arange(len(table))
+    for pos, row in zip(positions, table.itertuples()):
+        is_chosen = row.strategy in chosen
+        ax.barh(pos, row.net_per_1000, color=INK if is_chosen else GREY, height=0.58, zorder=2)
+        if is_chosen:
+            inside_low = max(row.net_low, 0)
+            ax.plot([inside_low, min(row.net_high, row.net_per_1000)], [pos, pos], color=PAPER, linewidth=1.2, zorder=3)
+            if row.net_high > row.net_per_1000:
+                ax.plot([row.net_per_1000, row.net_high], [pos, pos], color=INK, linewidth=1.2, zorder=3)
+            if row.net_low < 0:
+                ax.plot([row.net_low, 0], [pos, pos], color=INK, linewidth=1.2, zorder=3)
+        else:
+            ax.plot([row.net_low, row.net_high], [pos, pos], color=INK, linewidth=1.2, zorder=3)
+        ax.text(max(row.net_high, row.net_per_1000) + 25, pos,
+                f"EUR {row.net_per_1000:,.0f}  ·  {row.coverage * 100:.0f}% RETARGETED  ·  SPEND EUR {row.spend_per_1000:,.0f}",
+                va="center", fontproperties=mono(7.2, bold=is_chosen))
+    ax.axvline(0, color=INK, linewidth=0.8)
+    ax.set_yticks(positions, labels=[s.upper() for s in table["strategy"]])
+    ax.set_ylim(len(table) - 0.5, -0.8)
+    low = min(table["net_low"].min(), 0)
+    ax.set_xlim(low - 50, table["net_high"].max() * 1.75)
+    ax.xaxis.set_major_formatter(plt.FuncFormatter(lambda v, _: f"{v:,.0f}"))
+    ax.set_xlabel("NET EUR PER 1,000 SHOPPERS · 95% INTERVAL", fontproperties=mono(7.5), labelpad=8)
+    hide_spines(ax, keep_bottom=True)
+    add_header(fig, "STEP 7 · EVALUATION SPLIT · 5,999 SHOPPERS NO MODEL HAS SEEN · SHANE'S FORMULA", headline)
+    return fig
+
+
+def plot_sensitivity(grid, kicker):
+    """
+    One cell per (cost, margin): the share to retarget and what that policy earned on the unseen shoppers.
+    Darker = retarget more. grid: cost, margin, chosen_share, eval_net_per_1000
+    """
+    costs = sorted(grid["cost"].unique())
+    margins = sorted(grid["margin"].unique())
+    fig = plt.figure(figsize=(12, 5.6))
+    width, height = fig.get_size_inches()
+    ax = fig.add_axes([2.2 / width, (FOOTER_IN + 0.2) / height, 1 - 2.8 / width, 1 - (HEADER_IN + FOOTER_IN + 0.75) / height])
+    values = np.zeros((len(costs), len(margins)))
+    for i, cost in enumerate(costs):
+        for j, margin in enumerate(margins):
+            row = grid[(grid["cost"] == cost) & (grid["margin"] == margin)].iloc[0]
+            values[i, j] = row["chosen_share"]
+            dark = row["chosen_share"] > 0.55
+            ax.text(j, i - 0.12, f"TOP {row['chosen_share'] * 100:.0f}%", ha="center", va="center",
+                    fontproperties=headline_font(15), color=PAPER if dark else INK)
+            ax.text(j, i + 0.22, f"EUR {row['eval_net_per_1000']:,.0f} PER 1,000 · BREAK-EVEN {cost / margin * 100:.1f} PTS",
+                    ha="center", va="center", fontproperties=mono(7), color=PAPER if dark else INK)
+    ax.imshow(values, cmap=INK_RAMP, vmin=0, vmax=1.1, aspect="auto")
+    ax.set_xticks(range(len(margins)), labels=[f"MARGIN EUR {m:.0f}" for m in margins])
+    ax.set_yticks(range(len(costs)), labels=[f"COST EUR {c:.2f}" for c in costs])
+    ax.xaxis.tick_top()
+    ax.tick_params(length=0)
+    for spine in ax.spines.values():
+        spine.set_visible(False)
+    add_header(fig, kicker, "IF THE NUMBERS CHANGE")
+    return fig

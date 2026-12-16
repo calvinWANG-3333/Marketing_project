@@ -1,0 +1,25 @@
+{
+  "locked_on": "2026-12-15",
+  "uplift_score": "p_convert_treated - p_convert_control (T-learner from step 5, the scores in evaluation_scores.csv)",
+  "uplift_rule": {
+    "threshold": 0.06931699999999999,
+    "chosen_share_on_train": 0.3,
+    "how_chosen": "one-standard-error rule on the train profit curve (seed-averaged out-of-fold uplift, 1,000 bootstrap resamples)"
+  },
+  "simple_rule": "retarget if the shopper never returned anything, or last visited 3+ days ago and isn't browsing luxury brands",
+  "break_even_rule": {
+    "threshold": 0.03333333333333333
+  },
+  "strategies": [
+    "retarget everyone",
+    "no-card rule (Shane)",
+    "uplift rule (ours)",
+    "simple rule",
+    "break-even rule",
+    "top clickers, same spend as ours",
+    "uplift ranking, no-card spend",
+    "top clickers, no-card spend"
+  ],
+  "metric": "Shane's policy value: net EUR per 1,000 = 1,000 x coverage x (45 x uplift in target - 1.50), 95% interval from within-arm variance; paired comparisons by bootstrap (1,000 resamples)",
+  "train_estimate_eur_per_1000": 934.1492126640414
+}

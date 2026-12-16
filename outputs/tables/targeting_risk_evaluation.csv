@@ -1,0 +1,9 @@
+strategy,chance_net_positive,bad_case_net_per_1000,typical_net_per_1000
+retarget everyone,0.833,-307.85029,381.87997
+no-card rule (Shane),0.998,388.67051,847.40921
+uplift rule (ours),1.0,388.78069,722.19389
+simple rule,0.985,170.58734,689.43956
+break-even rule,1.0,554.03484,968.05992
+"top clickers, same spend as ours",0.564,-439.41326,46.43682
+"uplift ranking, no-card spend",1.0,626.90397,1080.5501
+"top clickers, no-card spend",0.918,-130.24717,528.365

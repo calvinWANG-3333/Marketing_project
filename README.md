@@ -53,7 +53,7 @@ An ad pays for itself only if it lifts a shopper's chance of buying by at least 
 | 4 | Feature engineering: frozen folds, one adoption rule, two feature sets | [03 · Features](notebooks/03_features.ipynb) | done |
 | 5 | Click and conversion models: 5 families x 3 tasks, tuned, scores for Shane | [04 · Models](notebooks/04_models.ipynb) | done |
 | 6 | Uplift: four learners compared, ranking checked against the arms, four shopper types | [05 · Uplift](notebooks/05_uplift.ipynb) | done |
-| 7 | Targeting rule, profit by strategy, hand-off | notebooks/06_targeting.ipynb | |
+| 7 | Targeting rule: profit curve, a rule locked before the final check, every strategy priced on unseen shoppers, cost and margin scenarios | [06 · Targeting](notebooks/06_targeting.ipynb) | done |
 
 ## WHAT THE EDA FOUND
 
@@ -95,6 +95,17 @@ An ad pays for itself only if it lifts a shopper's chance of buying by at least 
 
 ![Four kinds of shopper](outputs/figures/uplift_shopper_types.png)
 
+## THE TARGETING RULE
+
+* Out of every 100 orders from retargeted shoppers, 27 were caused by the ads. The other 73 would have happened anyway.
+* The report says EUR 4.29 of margin per euro spent. The ads really bring back EUR 1.14.
+* Ranking by uplift beats ranking by clicks at every budget. Same spend, 5,999 unseen shoppers: +EUR 678 per 1,000, ahead in 99.7% of resamples.
+* The rule locked before the final check (top 30% by predicted uplift) earned EUR 722 per 1,000 on unseen shoppers: positive and the best return per euro, but too cautious.
+* Recommended: rank by uplift, retarget while the predicted uplift covers cost / margin (3.33 points today, 59% of shoppers). EUR 962 per 1,000 vs EUR 351 for retargeting everyone and EUR 835 for the no-card rule. Chosen after the final check, so it goes to a pilot first.
+* Every headline number, with its source: [docs/numbers_sheet.md](docs/numbers_sheet.md).
+
+![The ranking wins](outputs/figures/targeting_strategies.png)
+
 ## REPO MAP
 
 ```
@@ -111,23 +122,26 @@ src/
   evaluation.py       split, folds, out-of-fold A / B / C, AUUC gain, policy value
   models.py           the five model families, search spaces, tuning
   uplift.py           S-learner, X-learner, transformed outcome, bootstrap, observed uplift with intervals
+  targeting.py        thresholds, cannibalisation, profit curve, where to stop, strategy values, the sensitivity workbook
 notebooks/
   01_eda.ipynb        step 2
   02_experiment_readout.ipynb  step 3 (Shane)
   03_features.ipynb   step 4
   04_models.ipynb     step 5
   05_uplift.ipynb     step 6
+  06_targeting.ipynb  step 7
   export_center.ipynb tables and charts for the dashboard and the deck
 analysis/
   experiment_validation/  R scripts behind step 3 and the policy evaluator (Shane)
 outputs/
   figures/            every chart, png
-  tables/             every table, csv + one Excel file
+  tables/             every table, csv + Excel (targeting_sensitivity.xlsx: live cost and margin formulas)
   export/             whatever the export center last produced
-  models/             tuned settings, out-of-fold predictions and uplift, evaluation_scores.csv (for Shane)
+  models/             tuned settings, out-of-fold predictions and uplift, evaluation_scores.csv (for Shane), targeting_rule.json (the locked rule)
 docs/
   data_dictionary.md
   modelling_journal.md  every modelling decision with its evidence
+  numbers_sheet.md    every headline number, what it means, where it comes from
   experiment_validation*.md  step 3 handoff, report and slide notes (Shane)
 assets/fonts/         Archivo and JetBrains Mono (SIL Open Font License)
 ```
@@ -141,7 +155,7 @@ jupyter lab
 
 Open the notebooks in order and Run All. 01_eda.ipynb takes under a minute. 03_features.ipynb reads its saved results by default (under a minute); set RUN_EXPERIMENTS = True to re-run every fit (5 to 10 minutes).
 
-04_models.ipynb and 05_uplift.ipynb also read their saved results by default (about a minute each); RUN_EXPERIMENTS = True fits everything again (30 to 40 and 10 to 15 minutes).
+04_models.ipynb and 05_uplift.ipynb also read their saved results by default (about a minute each); RUN_EXPERIMENTS = True fits everything again (30 to 40 and 10 to 15 minutes). 06_targeting.ipynb fits nothing and runs in under a minute.
 
 On a Mac, if `import xgboost` complains about libomp: `brew install libomp`.
 
@@ -155,6 +169,8 @@ On a Mac, if `import xgboost` complains about libomp: `brew install libomp`.
    * one png per chart
 
 No Python at hand? The default export is already committed in outputs/export/.
+
+The targeting numbers with live formulas: outputs/tables/targeting_sensitivity.xlsx. Change the cost (B2) or the margin (B3) on the inputs sheet and every euro on the curve and strategy sheets follows.
 
 The model scores for the policy evaluator are in outputs/models/evaluation_scores.csv:
 

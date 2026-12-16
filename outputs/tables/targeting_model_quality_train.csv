@@ -1,0 +1,4 @@
+model,shoppers,positive_rate,naive_accuracy,accuracy_at_0.5,flagged_at_0.5,recall_at_0.5,auc
+A · clicks (retargeted),9759,0.10718,0.89282,0.89927,0.02572,0.1501,0.77685
+B · buys with ads (retargeted),9759,0.14202,0.85798,0.85798,0.01066,0.03752,0.72122
+C · buys without ads (control),4242,0.10537,0.89463,0.89533,0.02287,0.11186,0.84035
