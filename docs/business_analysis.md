@@ -1,8 +1,5 @@
 # Breuninger market and business analysis
 
-Hélène, Topic 3  
-Simulated teaching case, 17 December 2026
-
 ## Who should Breuninger retarget?
 
 **We recommend a limited, randomised pilot.** Test a rule that targets shoppers when an ad is predicted to increase their 14-day purchase probability by more than 3.33 percentage points (pp). Use shoppers without a Breuninger Card as the benchmark audience. Hold off on a full rollout.
